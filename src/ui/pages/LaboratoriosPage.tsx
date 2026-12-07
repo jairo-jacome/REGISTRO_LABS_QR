@@ -132,7 +132,7 @@ export function LaboratoriosPage() {
           </div>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <Field label="Código" required hint="Ej. LAB-IC">
+              <Field label="Código" required hint="Ej. LC-MEC1">
                 <Input value={code} onChange={(e) => setCode(e.target.value)} required />
               </Field>
               <Field label="Nombre" required>
