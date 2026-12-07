@@ -13,6 +13,14 @@ import type { Career, Subject, Teacher } from '@/domain/catalog'
 import type { AcademicPeriod } from '@/domain/academicPeriod'
 import type { UsageRecord } from '@/domain/usageRecord'
 import type { ClassNote } from '@/domain/classNote'
+import type { QrSession } from '@/domain/qrSession'
+import type { ScanAttempt } from '@/domain/scanAttempt'
+
+/** Sesión QR tal como la guarda el «servidor» en memoria (incluye el secreto). */
+export interface StoredQrSession extends QrSession {
+  /** Secreto HMAC de 32 bytes en hexadecimal: nunca sale del adaptador. */
+  secretHex: string
+}
 
 export interface MemoryState {
   careers: Career[]
@@ -23,6 +31,8 @@ export interface MemoryState {
   students: Student[]
   records: UsageRecord[]
   classNotes: ClassNote[]
+  qrSessions: StoredQrSession[]
+  scanAttempts: ScanAttempt[]
 }
 
 export function emptyState(): MemoryState {
@@ -35,6 +45,8 @@ export function emptyState(): MemoryState {
     students: [],
     records: [],
     classNotes: [],
+    qrSessions: [],
+    scanAttempts: [],
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Ports } from '../ports'
+import type { CheckinMethod } from '@/domain/usageRecord'
 import type { Student } from '@/domain/student'
 import type { UsageRecord } from '@/domain/usageRecord'
 import { normalizeStudentCode } from '@/domain/studentCode'
@@ -6,6 +7,8 @@ import { StudentNotFoundError } from '@/domain/errors'
 import { checkInStudent, type CheckInDetails } from './checkInStudent'
 
 export interface QuickCheckInInput extends CheckInDetails {
+  /** 'manual' por defecto; el registro asistido usa 'assisted'. */
+  checkinMethod?: CheckinMethod
   studentCode: string
 }
 
@@ -28,7 +31,9 @@ export function makeQuickCheckIn(
     const student = await ports.students.findByCode(code)
     if (!student) throw new StudentNotFoundError(code)
 
-    const record = await checkInStudent(ports, student, input, { allowAdditionalLab: false })
+    const record = await checkInStudent(ports, student, input, { allowAdditionalLab: false,
+      checkinMethod: input.checkinMethod,
+    })
     return { student, record }
   }
 }

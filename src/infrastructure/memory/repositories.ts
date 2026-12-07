@@ -269,6 +269,8 @@ export function toSessionView(db: MemoryState, r: UsageRecord): SessionView {
     periodId: r.periodId,
     checkInAt: r.checkInAt,
     checkOutAt: r.checkOutAt,
+    checkinMethod: r.checkinMethod,
+    checkoutSource: r.checkoutSource,
   }
 }
 
@@ -301,6 +303,12 @@ export function memoryUsageRecordRepository(store: MemoryStore, clock: Clock): U
         if (clash) {
           throw new MemoryConstraintError('23505', 'uniq_active_session_per_student_lab')
         }
+        const replay =
+          input.qrSessionId &&
+          db.records.some((r) => r.qrSessionId === input.qrSessionId && r.studentId === input.studentId)
+        if (replay) {
+          throw new MemoryConstraintError('23505', 'uniq_usage_per_qr_session_student')
+        }
         const record: UsageRecord = {
           id: newId(),
           studentId: input.studentId,
@@ -310,15 +318,19 @@ export function memoryUsageRecordRepository(store: MemoryStore, clock: Clock): U
           periodId: input.periodId ?? null,
           checkInAt: clock.now().toISOString(),
           checkOutAt: null,
+          checkinMethod: input.checkinMethod ?? 'manual',
+          qrSessionId: input.qrSessionId ?? null,
+          checkoutSource: null,
         }
         db.records.push(record)
         return record
       })
     },
-    async checkOut(recordId, at) {
+    async checkOut(recordId, at, source) {
       store.write((db) => {
         const r = db.records.find((x) => x.id === recordId) ?? notFound('la sesión')
         r.checkOutAt = at
+        r.checkoutSource = source
       })
     },
     async listSessions(filter) {

@@ -8,7 +8,9 @@
 import type { Student } from '@/domain/student'
 import type { Laboratory } from '@/domain/laboratory'
 import type { Career, Subject, Teacher } from '@/domain/catalog'
-import type { UsageRecord } from '@/domain/usageRecord'
+import type { CheckinMethod, CheckoutSource, UsageRecord } from '@/domain/usageRecord'
+import type { QrSession } from '@/domain/qrSession'
+import type { ScanAttempt, ScanOutcome } from '@/domain/scanAttempt'
 import type { AcademicPeriod } from '@/domain/academicPeriod'
 import type { ScheduleSlot } from '@/domain/schedule'
 import type { ClassNote, ClassNoteType } from '@/domain/classNote'
@@ -28,6 +30,9 @@ export interface NewUsageRecord {
   subjectId?: string | null
   teacherId?: string | null
   periodId?: string | null
+  /** Por defecto 'manual'. */
+  checkinMethod?: CheckinMethod
+  qrSessionId?: string | null
 }
 
 export interface NewLaboratory {
@@ -110,6 +115,8 @@ export interface SessionView {
   periodId: string | null
   checkInAt: string
   checkOutAt: string | null
+  checkinMethod: CheckinMethod
+  checkoutSource: CheckoutSource | null
 }
 
 export interface SessionFilter {
@@ -176,7 +183,7 @@ export interface UsageRecordRepository {
   /** Asignaturas en las que el estudiante se ha registrado alguna vez. */
   listSubjectIdsByStudent(studentId: string): Promise<string[]>
   checkIn(input: NewUsageRecord): Promise<UsageRecord>
-  checkOut(recordId: string, at: string): Promise<void>
+  checkOut(recordId: string, at: string, source: CheckoutSource): Promise<void>
   listSessions(filter: SessionFilter): Promise<SessionView[]>
 }
 
@@ -191,6 +198,83 @@ export interface ClassNoteRepository {
 /** Puerto de eventos en tiempo real: notifica cambios en los registros de uso. */
 export interface SessionEvents {
   subscribe(onChange: () => void): () => void
+}
+
+// ---------- Código QR dinámico ----------
+
+export interface OpenQrSessionInput {
+  subjectId: string
+  rotationSeconds: number
+}
+
+/** Token vigente de una sesión, tal como lo emite el servidor. */
+export interface QrDisplayToken {
+  sessionId: string
+  /** true si la sesión ya terminó (cerrada o fuera de su franja): no hay token. */
+  closed: boolean
+  token: string | null
+  step: number | null
+  rotationSeconds: number | null
+  validFrom: string | null
+  validUntil: string | null
+  /** Hora del servidor al emitir el token (para calcular la cuenta regresiva sin desfase). */
+  serverNow: string
+  closesAt: string
+  /** Estudiantes registrados con esta sesión QR. */
+  registeredCount: number
+}
+
+export interface TokenCheckInInput {
+  token: string
+  studentCode: string
+  /** Solo si el estudiante no existe (primer registro). */
+  firstName?: string | null
+  lastName?: string | null
+  careerId?: string | null
+}
+
+export interface DateRange {
+  /** ISO timestamp inclusivo */
+  from: string
+  /** ISO timestamp inclusivo */
+  to: string
+}
+
+/**
+ * Puerto del servidor de QR. Los tokens se emiten y validan SIEMPRE del
+ * lado del servidor: el adaptador nunca entrega el secreto de la sesión.
+ */
+export interface QrGateway {
+  openSession(input: OpenQrSessionInput): Promise<QrSession>
+  closeSession(sessionId: string): Promise<void>
+  listActiveSessions(): Promise<QrSession[]>
+  /** Sesiones abiertas dentro del rango (por opened_at). */
+  listSessions(range: DateRange): Promise<QrSession[]>
+  currentToken(sessionId: string): Promise<QrDisplayToken>
+  /**
+   * Valida el token, aplica las reglas de ingreso, inserta el registro y
+   * guarda el intento. Los resultados de negocio NUNCA son excepciones.
+   */
+  checkInWithToken(input: TokenCheckInInput): Promise<ScanOutcome>
+  listScanAttempts(range: DateRange): Promise<ScanAttempt[]>
+}
+
+// ---------- Autenticación (técnicos / docentes) ----------
+
+export interface AuthUser {
+  id: string
+  email: string
+}
+
+export interface AuthSession {
+  user: AuthUser
+}
+
+export interface AuthGateway {
+  signIn(email: string, password: string): Promise<AuthSession>
+  signOut(): Promise<void>
+  getSession(): Promise<AuthSession | null>
+  onChange(listener: (session: AuthSession | null) => void): () => void
 }
 
 /**
@@ -213,4 +297,6 @@ export interface Ports {
   records: UsageRecordRepository
   classNotes: ClassNoteRepository
   events: SessionEvents
+  qr: QrGateway
+  auth: AuthGateway
 }

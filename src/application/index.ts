@@ -3,6 +3,7 @@
  * (adaptadores), construye todos los casos de uso.
  */
 import type {
+  DateRange,
   NewClassNote,
   NewLaboratory,
   NewPeriod,
@@ -24,6 +25,11 @@ import { makeGetDashboardStats } from './use-cases/getDashboardStats'
 import { makeCloseExpiredSessions } from './use-cases/closeExpiredSessions'
 import { makeGetSessionsReport } from './use-cases/getSessionsReport'
 import { makeGetAttendanceReport, makeGetPeriodAttendance } from './use-cases/getAttendanceReport'
+import { makeOpenQrSession } from './use-cases/openQrSession'
+import { makeCloseQrSession } from './use-cases/closeQrSession'
+import { makeGetQrDisplay } from './use-cases/getQrDisplay'
+import { makeScanCheckIn } from './use-cases/scanCheckIn'
+import { makeGetQrStats } from './use-cases/getQrStats'
 
 export function createApplication(ports: Ports) {
   const closeExpiredSessions = makeCloseExpiredSessions(ports)
@@ -84,6 +90,22 @@ export function createApplication(ports: Ports) {
 
     // Tiempo real
     subscribeToSessions: (onChange: () => void) => ports.events.subscribe(onChange),
+
+    // Código QR dinámico
+    openQrSession: makeOpenQrSession(ports),
+    closeQrSession: makeCloseQrSession(ports),
+    listActiveQrSessions: () => ports.qr.listActiveSessions(),
+    getQrDisplay: makeGetQrDisplay(ports),
+    scanCheckIn: makeScanCheckIn(ports),
+    getQrStats: makeGetQrStats(ports),
+    listScanAttempts: (range: DateRange) => ports.qr.listScanAttempts(range),
+
+    // Autenticación de técnicos/docentes
+    signIn: (email: string, password: string) => ports.auth.signIn(email.trim(), password),
+    signOut: () => ports.auth.signOut(),
+    getAuthSession: () => ports.auth.getSession(),
+    onAuthChange: (listener: Parameters<Ports['auth']['onChange']>[0]) =>
+      ports.auth.onChange(listener),
   }
 }
 

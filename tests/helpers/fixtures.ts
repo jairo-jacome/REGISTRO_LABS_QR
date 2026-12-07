@@ -81,11 +81,33 @@ export function baseState(): MemoryState {
   }
 }
 
+export const TECH = { id: '00000000-0000-4000-8000-00000000aaaa', email: 'tecnico@prueba.local', password: 'clave-segura' }
+
+/** Secreto fijo para que las pruebas sean reproducibles. */
+export const FIXED_SECRET = new Uint8Array(32).map((_, i) => i)
+
 export function setup(options: { start?: Date; mutate?: (s: MemoryState) => void } = {}) {
   const clock = new TestClock(options.start ?? MONDAY_10AM)
   const initial = baseState()
   options.mutate?.(initial)
-  const { ports, store } = createMemoryPorts({ initial, clock })
+  const { ports, store } = createMemoryPorts({
+    initial,
+    clock,
+    users: [TECH],
+    randomSecret: () => FIXED_SECRET,
+  })
   const app = createApplication(ports)
   return { clock, ports, store, app }
+}
+
+/** Inicia sesión como técnico, abre una sesión QR y devuelve el token vigente. */
+export async function openSessionWithToken(
+  ctx: ReturnType<typeof setup>,
+  subjectId = IDS.subjectA,
+  rotationSeconds = 30,
+) {
+  await ctx.app.signIn(TECH.email, TECH.password)
+  const session = await ctx.app.openQrSession({ subjectId, rotationSeconds })
+  const display = await ctx.app.getQrDisplay(session.id, 'https://labs.test')
+  return { session, display, token: display.token as string }
 }

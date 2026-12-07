@@ -8,7 +8,7 @@ import type {
   UsageRecordRepository,
 } from '../ports'
 import type { Student } from '@/domain/student'
-import type { UsageRecord } from '@/domain/usageRecord'
+import type { CheckinMethod, UsageRecord } from '@/domain/usageRecord'
 import { studentFullName } from '@/domain/student'
 import { hasFreeSpots } from '@/domain/laboratory'
 import { formatSchedule, slotInProgress } from '@/domain/schedule'
@@ -63,7 +63,12 @@ export async function checkInStudent(
   deps: CheckInDeps,
   student: Student,
   details: CheckInDetails,
-  options: { allowAdditionalLab: boolean },
+  options: {
+    allowAdditionalLab: boolean
+    /** 'manual' por defecto; 'assisted' desde el registro asistido; 'qr' desde el QR. */
+    checkinMethod?: CheckinMethod
+    qrSessionId?: string | null
+  },
 ): Promise<UsageRecord> {
   const period = await deps.periods.getActive()
   if (!period) throw new NoActivePeriodError()
@@ -117,6 +122,8 @@ export async function checkInStudent(
     subjectId: subject.id,
     teacherId: subject.teacherId,
     periodId: period.id,
+    checkinMethod: options.checkinMethod ?? 'manual',
+    qrSessionId: options.qrSessionId ?? null,
   }
   return deps.records.checkIn(input)
 }

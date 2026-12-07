@@ -34,7 +34,7 @@ export function makeCloseExpiredSessions(ports: Pick<Ports, 'records' | 'catalog
 
       const end = slotEndAt(slot, checkInDate)
       if (now > end) {
-        await ports.records.checkOut(session.id, end.toISOString())
+        await ports.records.checkOut(session.id, end.toISOString(), 'auto')
         closed++
       }
     }

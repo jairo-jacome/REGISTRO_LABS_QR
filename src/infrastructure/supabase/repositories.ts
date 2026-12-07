@@ -27,10 +27,12 @@ import type {
   UsageRecordRepository,
 } from '@/application/ports'
 import { systemClock } from '@/application/ports'
+import { supabaseQrGateway } from './qrGateway'
+import { supabaseAuthGateway } from './authGateway'
 import type { Student } from '@/domain/student'
 import type { Laboratory } from '@/domain/laboratory'
 import type { Subject } from '@/domain/catalog'
-import type { UsageRecord } from '@/domain/usageRecord'
+import type { CheckinMethod, CheckoutSource, UsageRecord } from '@/domain/usageRecord'
 import type { ScheduleSlot } from '@/domain/schedule'
 import type { ClassNote, ClassNoteType } from '@/domain/classNote'
 
@@ -105,6 +107,9 @@ interface RecordRow {
   period_id: string | null
   check_in_at: string
   check_out_at: string | null
+  checkin_method?: CheckinMethod | null
+  qr_session_id?: string | null
+  checkout_source?: CheckoutSource | null
 }
 
 function toUsageRecord(row: RecordRow): UsageRecord {
@@ -117,6 +122,9 @@ function toUsageRecord(row: RecordRow): UsageRecord {
     periodId: row.period_id,
     checkInAt: row.check_in_at,
     checkOutAt: row.check_out_at,
+    checkinMethod: row.checkin_method ?? 'manual',
+    qrSessionId: row.qr_session_id ?? null,
+    checkoutSource: row.checkout_source ?? null,
   }
 }
 
@@ -418,6 +426,7 @@ function supabasePeriodRepository(sb: SupabaseClient): PeriodRepository {
 
 const SESSION_SELECT = `
   id, check_in_at, check_out_at, laboratory_id, subject_id, period_id,
+  checkin_method, checkout_source, qr_session_id,
   students ( id, student_code, first_name, last_name, careers ( name ) ),
   laboratories ( id, code, name ),
   subjects ( name ),
@@ -453,6 +462,8 @@ function toSessionView(row: SessionJoinRow): SessionView {
     periodId: row.period_id,
     checkInAt: row.check_in_at,
     checkOutAt: row.check_out_at,
+    checkinMethod: row.checkin_method ?? 'manual',
+    checkoutSource: row.checkout_source ?? null,
   }
 }
 
@@ -494,16 +505,18 @@ function supabaseUsageRecordRepository(sb: SupabaseClient): UsageRecordRepositor
           subject_id: input.subjectId ?? null,
           teacher_id: input.teacherId ?? null,
           period_id: input.periodId ?? null,
+          checkin_method: input.checkinMethod ?? 'manual',
+          qr_session_id: input.qrSessionId ?? null,
         })
         .select()
         .single()
       fail(error)
       return toUsageRecord(data as RecordRow)
     },
-    async checkOut(recordId, at) {
+    async checkOut(recordId, at, source) {
       const { error } = await sb
         .from('usage_records')
-        .update({ check_out_at: at })
+        .update({ check_out_at: at, checkout_source: source })
         .eq('id', recordId)
       fail(error)
     },
@@ -627,5 +640,7 @@ export function createSupabasePorts(sb: SupabaseClient): Ports {
     records: supabaseUsageRecordRepository(sb),
     classNotes: supabaseClassNoteRepository(sb),
     events: supabaseSessionEvents(sb),
+    qr: supabaseQrGateway(sb),
+    auth: supabaseAuthGateway(sb),
   }
 }
