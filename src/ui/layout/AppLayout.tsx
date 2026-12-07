@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardPen,
+  ExternalLink,
   FileBarChart2,
   FlaskConical,
   GraduationCap,
@@ -13,6 +14,7 @@ import {
   LogOut,
   Menu,
   Microscope,
+  QrCode,
   UserSquare2,
   X,
 } from 'lucide-react'
@@ -23,6 +25,8 @@ import { cn } from '../lib/cn'
 const mainNav = [
   { to: '/admin', label: 'Panel', icon: LayoutDashboard, end: true },
   { to: '/admin/monitor', label: 'Monitor en vivo', icon: Activity },
+  { to: '/admin/qr', label: 'Sesiones QR', icon: QrCode },
+  { to: '/admin/registro-asistido', label: 'Registro asistido', icon: ClipboardPen },
   { to: '/admin/calendario', label: 'Calendario', icon: CalendarDays },
   { to: '/admin/consulta', label: 'Consulta y reportes', icon: FileBarChart2 },
   { to: '/admin/estudiantes', label: 'Estudiantes', icon: GraduationCap },
@@ -154,8 +158,8 @@ export function AppLayout() {
               onClick={closeMenu}
               className="flex items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-white/60 transition-colors hover:bg-sidebar-hover hover:text-white"
             >
-              <ClipboardPen className="size-4.5" />
-              Vista estudiante
+              <ExternalLink className="size-4.5" />
+              Portada pública
             </Link>
           </div>
         </nav>

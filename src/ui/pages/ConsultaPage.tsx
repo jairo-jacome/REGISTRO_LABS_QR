@@ -34,6 +34,7 @@ import {
   exportPeriodAttendancePdf,
 } from '../lib/exportAttendance'
 import { cn } from '../lib/cn'
+import { CheckoutSourceText, MethodBadge } from '../components/MethodBadge'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
 
@@ -392,6 +393,7 @@ export function ConsultaPage() {
                     <Th className="text-center">Código</Th>
                     <Th className="text-center">Check</Th>
                     <Th>Ingreso / Salida</Th>
+                    <Th>Método</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -414,7 +416,10 @@ export function ConsultaPage() {
                               {formatTime(session.checkInAt)}
                               {' — '}
                               {session.checkOutAt ? (
-                                formatTime(session.checkOutAt)
+                                <>
+                                  {formatTime(session.checkOutAt)}{' '}
+                                  <CheckoutSourceText source={session.checkoutSource} />
+                                </>
                               ) : (
                                 <Badge tone="success">En curso</Badge>
                               )}
@@ -423,6 +428,7 @@ export function ConsultaPage() {
                             '—'
                           )}
                         </Td>
+                        <Td>{session ? <MethodBadge method={session.checkinMethod} /> : '—'}</Td>
                       </tr>
                     )
                   })}

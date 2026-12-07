@@ -4,6 +4,7 @@ import { formatDuration } from '@/domain/usageRecord'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import { Badge, Card, EmptyState, PageHeader, Spinner, Table, Td, Th } from '../components/primitives'
 import { formatTime } from '../lib/format'
+import { MethodBadge } from '../components/MethodBadge'
 
 export function DashboardPage() {
   const app = useApp()
@@ -101,6 +102,7 @@ export function DashboardPage() {
                   <Th>Estudiante</Th>
                   <Th>Laboratorio</Th>
                   <Th>Ingreso</Th>
+                  <Th>Método</Th>
                   <Th>Estado</Th>
                 </tr>
               </thead>
@@ -113,6 +115,9 @@ export function DashboardPage() {
                     </Td>
                     <Td>{s.laboratory.name}</Td>
                     <Td>{formatTime(s.checkInAt)}</Td>
+                    <Td>
+                      <MethodBadge method={s.checkinMethod} />
+                    </Td>
                     <Td>
                       {s.checkOutAt === null ? (
                         <Badge tone="success">En curso</Badge>

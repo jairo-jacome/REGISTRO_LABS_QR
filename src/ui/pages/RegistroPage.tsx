@@ -17,7 +17,7 @@ import type { StudentLookup } from '@/application/use-cases/lookupStudent'
 import type { Subject } from '@/domain/catalog'
 import { formatSchedule, slotInProgress } from '@/domain/schedule'
 import { useLiveQuery } from '../hooks/useLiveQuery'
-import { Button, Card, Field, Input, Select, Spinner } from '../components/primitives'
+import { Button, Card, Field, Input, PageHeader, Select, Spinner } from '../components/primitives'
 import { formatTime } from '../lib/format'
 import { cn } from '../lib/cn'
 
@@ -107,9 +107,9 @@ export function RegistroPage() {
     try {
       let res: CheckInResult
       if (mode === 'quick') {
-        res = await app.quickCheckIn({ studentCode, subjectId })
+        res = await app.quickCheckIn({ studentCode, subjectId, checkinMethod: 'assisted' })
       } else if (mode === 'additional') {
-        res = await app.registerAdditionalLab({ studentCode, subjectId })
+        res = await app.registerAdditionalLab({ studentCode, subjectId, checkinMethod: 'assisted' })
       } else {
         res = await app.registerFirstTime({
           studentCode,
@@ -117,6 +117,7 @@ export function RegistroPage() {
           lastName,
           careerId: careerId || null,
           subjectId,
+          checkinMethod: 'assisted',
         })
       }
       setResult(res)
@@ -159,13 +160,11 @@ export function RegistroPage() {
   const needsLookup = mode === 'quick' || mode === 'additional'
 
   return (
-    <div>
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Sistema de Registro de Laboratorios
-        </h1>
-        <p className="mt-1 text-sm text-ink-soft">Facultad de Mecánica</p>
-      </div>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        title="Registro asistido"
+        subtitle="Para estudiantes sin teléfono: el técnico registra el ingreso con el código del estudiante. Queda marcado como «Asistido»."
+      />
 
       <div className="mb-5 grid grid-cols-1 gap-2 rounded-xl bg-canvas p-1.5 sm:grid-cols-3">
         {modes.map(({ key, label, icon: Icon, desc }) => (

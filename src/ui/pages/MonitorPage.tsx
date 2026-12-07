@@ -18,6 +18,7 @@ import {
   Th,
 } from '../components/primitives'
 import { formatTime } from '../lib/format'
+import { MethodBadge } from '../components/MethodBadge'
 
 export function MonitorPage() {
   const app = useApp()
@@ -164,6 +165,7 @@ export function MonitorPage() {
                 <Th>Asignatura</Th>
                 <Th>Docente</Th>
                 <Th>Ingreso</Th>
+                <Th>Método</Th>
                 <Th>Hasta</Th>
                 <Th>Tiempo</Th>
                 <Th />
@@ -185,6 +187,9 @@ export function MonitorPage() {
                     <Td>{s.subjectName ?? '—'}</Td>
                     <Td>{s.teacherName ?? '—'}</Td>
                     <Td>{formatTime(s.checkInAt)}</Td>
+                    <Td>
+                      <MethodBadge method={s.checkinMethod} />
+                    </Td>
                     <Td>
                       {until ? (
                         <Badge tone="warning">{until}</Badge>

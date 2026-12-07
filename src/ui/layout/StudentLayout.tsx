@@ -2,7 +2,7 @@ import { Link, Outlet } from 'react-router-dom'
 import { FlaskConical, ShieldUser } from 'lucide-react'
 
 /**
- * Vista de estudiante (kiosko): solo el flujo de registro.
+ * Vista pública del estudiante: portada y página de escaneo del QR.
  * Sin navegación administrativa.
  */
 export function StudentLayout() {
@@ -35,7 +35,7 @@ export function StudentLayout() {
             className="flex items-center gap-1.5 text-xs font-medium text-ink-faint transition-colors hover:text-primary"
           >
             <ShieldUser className="size-3.5" />
-            Acceso administrador
+            Acceso técnicos y docentes
           </Link>
         </div>
       </footer>

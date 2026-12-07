@@ -18,6 +18,9 @@ import { LaboratoriosPage } from './ui/pages/LaboratoriosPage'
 import { PeriodosPage } from './ui/pages/PeriodosPage'
 import { AsignaturasPage } from './ui/pages/AsignaturasPage'
 import { DocentesPage } from './ui/pages/DocentesPage'
+import { InicioPage } from './ui/pages/InicioPage'
+import { EscanearPage } from './ui/pages/EscanearPage'
+import { QrPage } from './ui/pages/QrPage'
 
 export default function App() {
   if (!isConfigured) {
@@ -30,9 +33,10 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
       <Routes>
-        {/* Vista estudiante: solo registro */}
+        {/* Vista pública del estudiante: portada y escaneo del QR */}
         <Route element={<StudentLayout />}>
-          <Route index element={<RegistroPage />} />
+          <Route index element={<InicioPage />} />
+          <Route path="r" element={<EscanearPage />} />
         </Route>
 
         {/* Login del administrador */}
@@ -43,6 +47,8 @@ export default function App() {
           <Route path="admin" element={<AppLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="monitor" element={<MonitorPage />} />
+            <Route path="qr" element={<QrPage />} />
+            <Route path="registro-asistido" element={<RegistroPage />} />
           <Route path="calendario" element={<CalendarioPage />} />
             <Route path="consulta" element={<ConsultaPage />} />
             <Route path="estudiantes" element={<EstudiantesPage />} />
