@@ -20,4 +20,5 @@ create unique index if not exists uniq_cancelled_per_subject_date
 create index if not exists idx_class_notes_date on class_notes (date);
 
 alter table class_notes enable row level security;
-create policy "notas acceso publico" on class_notes for all using (true) with check (true);
+-- Las políticas de acceso (lectura anon, acceso total autenticado) las
+-- define rls_hardening.sql; aquí ya no se crea la política abierta original.

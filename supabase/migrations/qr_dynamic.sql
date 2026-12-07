@@ -1,0 +1,592 @@
+-- ============================================================
+-- MIGRACIÓN: Código QR dinámico (anti-suplantación)
+-- Ejecutar DESPUÉS de schema.sql y auto_checkout.sql.
+-- Ejecutar en: Supabase Dashboard → SQL Editor → New query
+-- Idempotente: se puede ejecutar varias veces.
+--
+-- Token: v1.<session_uuid>.<step>.<sig>
+--   step = floor(epoch_seconds / rotation_seconds)
+--   sig  = primeros 16 hex de HMAC-SHA256(secret, session_uuid || '.' || step)
+-- El secreto (32 bytes por sesión) solo existe en esta base de datos.
+-- ============================================================
+
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+-- ---------- Registros de uso: método de ingreso y origen de la salida ----------
+
+alter table usage_records add column if not exists checkin_method text not null default 'manual';
+alter table usage_records add column if not exists qr_session_id uuid;
+alter table usage_records add column if not exists checkout_source text;
+
+do $$ begin
+  alter table usage_records add constraint usage_records_checkin_method_check
+    check (checkin_method in ('manual', 'qr', 'assisted'));
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  alter table usage_records add constraint usage_records_checkout_source_check
+    check (checkout_source is null or checkout_source in ('manual', 'auto', 'admin'));
+exception when duplicate_object then null; end $$;
+
+-- ---------- Sesiones QR ----------
+
+create table if not exists qr_sessions (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references subjects(id) on delete cascade,
+  laboratory_id uuid not null references laboratories(id) on delete restrict,
+  secret bytea not null default extensions.gen_random_bytes(32),
+  rotation_seconds int not null default 30 check (rotation_seconds between 10 and 120),
+  opened_at timestamptz not null default now(),
+  -- fin de la franja de clase: después de esta hora ningún token vale
+  closes_at timestamptz not null,
+  closed_at timestamptz,
+  -- auth.uid() de quien la abrió (técnico/docente)
+  opened_by uuid,
+  constraint qr_sessions_secret_length check (octet_length(secret) = 32),
+  constraint qr_sessions_closes_after_open check (closes_at > opened_at)
+);
+
+-- Una sola sesión abierta por asignatura
+create unique index if not exists uniq_open_qr_session_per_subject
+  on qr_sessions (subject_id) where closed_at is null;
+create index if not exists idx_qr_sessions_opened_at on qr_sessions (opened_at desc);
+
+do $$ begin
+  alter table usage_records add constraint usage_records_qr_session_fk
+    foreign key (qr_session_id) references qr_sessions(id) on delete set null;
+exception when duplicate_object then null; end $$;
+
+-- Un solo registro por estudiante y sesión QR (anti-replay a nivel de BD)
+create unique index if not exists uniq_usage_per_qr_session_student
+  on usage_records (qr_session_id, student_id) where qr_session_id is not null;
+
+-- ---------- Intentos de escaneo (indicadores de la tesis) ----------
+
+create table if not exists scan_attempts (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid references qr_sessions(id) on delete set null,
+  student_id uuid references students(id) on delete set null,
+  result text not null check (result in
+    ('valid', 'expired', 'invalid', 'duplicate', 'session_closed', 'rule_rejected')),
+  -- motivo técnico (BAD_SIGNATURE, LAB_FULL, STUDENT_NOT_REGISTERED, …)
+  detail text,
+  token_step bigint,
+  token_age_seconds int,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_scan_attempts_created_at on scan_attempts (created_at desc);
+create index if not exists idx_scan_attempts_session on scan_attempts (session_id);
+
+-- ============================================================
+-- Funciones internas (sin EXECUTE para anon/authenticated)
+-- ============================================================
+
+-- Firma del token (misma operación que src/domain/qrToken.ts)
+create or replace function public.qr_sign(p_secret bytea, p_session_id uuid, p_step bigint)
+returns text
+language sql
+immutable
+strict
+set search_path = public, extensions, pg_temp
+as $$
+  select substr(
+    encode(
+      extensions.hmac(convert_to(p_session_id::text || '.' || p_step::text, 'UTF8'), p_secret, 'sha256'),
+      'hex'),
+    1, 16)
+$$;
+
+-- Fin de la franja de clase EN CURSO (15 min de tolerancia antes del inicio),
+-- en hora de Ecuador; null si no hay clase en este momento.
+-- schedule: [{"day":1,"startTime":"09:00","endTime":"12:00"}]  (day: 0=dom … 6=sáb)
+create or replace function public.qr_class_slot_end(p_schedule jsonb, p_now timestamptz)
+returns timestamptz
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select max(((p_now at time zone 'America/Guayaquil')::date + (s.slot ->> 'endTime')::time)
+             at time zone 'America/Guayaquil')
+  from jsonb_array_elements(coalesce(p_schedule, '[]'::jsonb)) as s(slot)
+  where (s.slot ->> 'day')::int = extract(dow from (p_now at time zone 'America/Guayaquil'))::int
+    and ((p_now + interval '15 minutes') at time zone 'America/Guayaquil')::time
+          >= (s.slot ->> 'startTime')::time
+    and (p_now at time zone 'America/Guayaquil')::time < (s.slot ->> 'endTime')::time
+$$;
+
+create or replace function public.qr_class_cancelled(p_subject_id uuid, p_now timestamptz)
+returns boolean
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from class_notes
+    where subject_id = p_subject_id
+      and type = 'cancelled'
+      and date = (p_now at time zone 'America/Guayaquil')::date
+  )
+$$;
+
+-- Vista pública de una sesión (NUNCA incluye el secreto)
+create or replace function public.qr_session_json(p_session_id uuid)
+returns jsonb
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+    'id', id, 'subject_id', subject_id, 'laboratory_id', laboratory_id,
+    'rotation_seconds', rotation_seconds, 'opened_at', opened_at,
+    'closes_at', closes_at, 'closed_at', closed_at, 'opened_by', opened_by)
+  from qr_sessions where id = p_session_id
+$$;
+
+create or replace function public.qr_open_session_at(
+  p_subject_id uuid,
+  p_rotation_seconds int,
+  p_now timestamptz,
+  p_user uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_subject subjects;
+  v_lab laboratories;
+  v_end timestamptz;
+  v_id uuid;
+begin
+  if p_rotation_seconds is null or p_rotation_seconds not between 10 and 120 then
+    raise exception using message = 'INVALID_ROTATION_SECONDS', errcode = 'P0001';
+  end if;
+
+  select * into v_subject from subjects where id = p_subject_id;
+  if not found then
+    raise exception using message = 'SUBJECT_NOT_FOUND', errcode = 'P0001';
+  end if;
+  if v_subject.laboratory_id is null then
+    raise exception using message = 'SUBJECT_WITHOUT_LAB', errcode = 'P0001';
+  end if;
+  if not exists (select 1 from academic_periods where is_active) then
+    raise exception using message = 'NO_ACTIVE_PERIOD', errcode = 'P0001';
+  end if;
+
+  v_end := qr_class_slot_end(v_subject.schedule, p_now);
+  if v_end is null then
+    raise exception using message = 'OUTSIDE_CLASS_HOURS', errcode = 'P0001';
+  end if;
+  if qr_class_cancelled(p_subject_id, p_now) then
+    raise exception using message = 'CLASS_CANCELLED', errcode = 'P0001';
+  end if;
+
+  select * into v_lab from laboratories where id = v_subject.laboratory_id;
+  if not found or not v_lab.is_active then
+    raise exception using message = 'LAB_INACTIVE', errcode = 'P0001';
+  end if;
+
+  -- Sesiones vencidas que nadie cerró: se cierran a la hora de fin de su franja
+  update qr_sessions set closed_at = closes_at
+  where subject_id = p_subject_id and closed_at is null and closes_at <= p_now;
+
+  begin
+    insert into qr_sessions (subject_id, laboratory_id, rotation_seconds, opened_at, closes_at, opened_by)
+    values (p_subject_id, v_subject.laboratory_id, p_rotation_seconds, p_now, v_end, p_user)
+    returning id into v_id;
+  exception when unique_violation then
+    raise exception using message = 'QR_SESSION_ALREADY_OPEN', errcode = 'P0001';
+  end;
+
+  return qr_session_json(v_id);
+end;
+$$;
+
+create or replace function public.qr_current_token_at(p_session_id uuid, p_now timestamptz)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  s qr_sessions;
+  v_step bigint;
+  v_registered int;
+begin
+  select * into s from qr_sessions where id = p_session_id;
+  if not found then
+    raise exception using message = 'QR_SESSION_NOT_FOUND', errcode = 'P0001';
+  end if;
+
+  select count(*) into v_registered from usage_records where qr_session_id = s.id;
+
+  if s.closed_at is not null or p_now >= s.closes_at then
+    return jsonb_build_object('session_id', s.id, 'closed', true, 'registered', v_registered,
+                              'server_now', p_now, 'closes_at', s.closes_at);
+  end if;
+
+  v_step := floor(extract(epoch from p_now) / s.rotation_seconds)::bigint;
+  return jsonb_build_object(
+    'session_id', s.id,
+    'closed', false,
+    'token', 'v1.' || s.id::text || '.' || v_step::text || '.' || qr_sign(s.secret, s.id, v_step),
+    'step', v_step,
+    'rotation_seconds', s.rotation_seconds,
+    'valid_from', to_timestamp(v_step * s.rotation_seconds),
+    'valid_until', to_timestamp((v_step + 1) * s.rotation_seconds),
+    'server_now', p_now,
+    'closes_at', s.closes_at,
+    'registered', v_registered);
+end;
+$$;
+
+-- Registra el intento y construye la respuesta (solo para resultados no válidos)
+create or replace function public.qr_log_attempt(
+  p_session_id uuid,
+  p_student_id uuid,
+  p_result text,
+  p_detail text,
+  p_step bigint,
+  p_age int,
+  p_now timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into scan_attempts (session_id, student_id, result, detail, token_step, token_age_seconds, created_at)
+  values (p_session_id, p_student_id, p_result, p_detail, p_step, p_age, p_now);
+
+  return jsonb_build_object(
+    'ok', p_result = 'valid',
+    'code', p_result,
+    -- el motivo solo se expone para rechazos por regla de negocio
+    'reason', case when p_result = 'rule_rejected' then p_detail end,
+    'token_age_seconds', p_age);
+end;
+$$;
+
+-- Núcleo del registro con QR. NUNCA lanza excepciones por resultados de
+-- negocio: siempre devuelve {ok, code, ...} y siempre deja el intento en
+-- scan_attempts. Recibe p_now para poder probarse con el tiempo controlado.
+create or replace function public.qr_check_in_at(
+  p_token text,
+  p_student_code text,
+  p_first_name text,
+  p_last_name text,
+  p_career_id uuid,
+  p_now timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  m text[];
+  v_session qr_sessions;
+  v_step bigint;
+  v_current bigint;
+  v_age int;
+  v_code text;
+  v_first text := nullif(btrim(coalesce(p_first_name, '')), '');
+  v_last text := nullif(btrim(coalesce(p_last_name, '')), '');
+  v_student students;
+  v_student_id uuid;
+  v_created boolean := false;
+  v_lab laboratories;
+  v_subject subjects;
+  v_period_id uuid;
+  v_active int;
+  v_record usage_records;
+  v_result text;
+  v_detail text;
+begin
+  -- 1. Formato del token
+  m := regexp_match(coalesce(p_token, ''),
+    '^v1\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(0|[1-9][0-9]{0,11})\.([0-9a-f]{16})$');
+  if m is null then
+    return qr_log_attempt(null, null, 'invalid', 'MALFORMED_TOKEN', null, null, p_now);
+  end if;
+  v_step := m[2]::bigint;
+
+  -- 2. Sesión y firma
+  select * into v_session from qr_sessions where id = m[1]::uuid;
+  if not found then
+    return qr_log_attempt(null, null, 'invalid', 'UNKNOWN_SESSION', v_step, null, p_now);
+  end if;
+  if qr_sign(v_session.secret, v_session.id, v_step) <> m[3] then
+    return qr_log_attempt(v_session.id, null, 'invalid', 'BAD_SIGNATURE', v_step, null, p_now);
+  end if;
+
+  v_age := floor(extract(epoch from p_now) - v_step * v_session.rotation_seconds)::int;
+
+  -- 3. Sesión abierta y dentro de su franja
+  if v_session.closed_at is not null or p_now >= v_session.closes_at then
+    return qr_log_attempt(v_session.id, null, 'session_closed', null, v_step, v_age, p_now);
+  end if;
+
+  -- 4. Ventana de tiempo: paso actual o el anterior (gracia)
+  v_current := floor(extract(epoch from p_now) / v_session.rotation_seconds)::bigint;
+  if v_step > v_current then
+    return qr_log_attempt(v_session.id, null, 'invalid', 'FUTURE_STEP', v_step, v_age, p_now);
+  end if;
+  if v_step < v_current - 1 then
+    return qr_log_attempt(v_session.id, null, 'expired', null, v_step, v_age, p_now);
+  end if;
+
+  -- 5. Código de estudiante
+  v_code := btrim(coalesce(p_student_code, ''));
+  if v_code !~ '^[0-9]{4,6}$' then
+    return qr_log_attempt(v_session.id, null, 'rule_rejected', 'INVALID_STUDENT_CODE', v_step, v_age, p_now);
+  end if;
+
+  -- 6. Reglas de negocio + inserción, en un bloque con SAVEPOINT implícito:
+  --    si algo falla, también se deshace la ficha del estudiante creada aquí.
+  begin
+    -- Bloquea la fila del laboratorio: serializa los ingresos concurrentes
+    -- al mismo laboratorio y evita la carrera «leer cupo → insertar».
+    select * into v_lab from laboratories where id = v_session.laboratory_id for update;
+    if not found then
+      raise exception using message = 'LAB_NOT_FOUND', errcode = 'QR001';
+    end if;
+
+    select * into v_student from students where student_code = v_code;
+    if not found then
+      if v_first is null or v_last is null then
+        raise exception using message = 'STUDENT_NOT_REGISTERED', errcode = 'QR001';
+      end if;
+      insert into students (student_code, first_name, last_name, career_id)
+      values (v_code, v_first, v_last, p_career_id)
+      returning * into v_student;
+      v_created := true;
+    end if;
+    v_student_id := v_student.id;
+
+    select id into v_period_id from academic_periods where is_active;
+    if not found then
+      raise exception using message = 'NO_ACTIVE_PERIOD', errcode = 'QR001';
+    end if;
+
+    select * into v_subject from subjects where id = v_session.subject_id;
+    if not found then
+      raise exception using message = 'SUBJECT_NOT_FOUND', errcode = 'QR001';
+    end if;
+    if qr_class_cancelled(v_subject.id, p_now) then
+      raise exception using message = 'CLASS_CANCELLED', errcode = 'QR001';
+    end if;
+    if not v_lab.is_active then
+      raise exception using message = 'LAB_INACTIVE', errcode = 'QR001';
+    end if;
+
+    if exists (select 1 from usage_records
+               where qr_session_id = v_session.id and student_id = v_student.id) then
+      raise exception using message = 'ALREADY_REGISTERED_IN_SESSION', errcode = 'QR002';
+    end if;
+    if exists (select 1 from usage_records
+               where student_id = v_student.id and laboratory_id = v_lab.id and check_out_at is null) then
+      raise exception using message = 'ALREADY_IN_LAB', errcode = 'QR002';
+    end if;
+
+    select count(*) into v_active from usage_records
+    where laboratory_id = v_lab.id and check_out_at is null;
+    if v_active >= v_lab.capacity then
+      raise exception using message = 'LAB_FULL', errcode = 'QR001';
+    end if;
+
+    insert into usage_records (student_id, laboratory_id, subject_id, teacher_id, period_id,
+                               check_in_at, checkin_method, qr_session_id)
+    values (v_student.id, v_lab.id, v_subject.id, v_subject.teacher_id, v_period_id,
+            p_now, 'qr', v_session.id)
+    returning * into v_record;
+  exception
+    when sqlstate 'QR001' then
+      v_result := 'rule_rejected'; v_detail := sqlerrm;
+    when sqlstate 'QR002' then
+      v_result := 'duplicate'; v_detail := sqlerrm;
+    when unique_violation then
+      -- carrera: otro envío simultáneo del mismo estudiante ganó
+      v_result := 'duplicate'; v_detail := 'UNIQUE_VIOLATION';
+    when foreign_key_violation then
+      v_result := 'rule_rejected'; v_detail := 'INVALID_CAREER';
+    when check_violation or string_data_right_truncation then
+      v_result := 'rule_rejected'; v_detail := 'INVALID_DATA';
+  end;
+
+  if v_result is not null then
+    -- el ROLLBACK al savepoint deshizo la ficha creada en este intento
+    if v_created then v_student_id := null; end if;
+    return qr_log_attempt(v_session.id, v_student_id, v_result, v_detail, v_step, v_age, p_now);
+  end if;
+
+  insert into scan_attempts (session_id, student_id, result, token_step, token_age_seconds, created_at)
+  values (v_session.id, v_student.id, 'valid', v_step, v_age, p_now);
+
+  return jsonb_build_object(
+    'ok', true,
+    'code', 'valid',
+    'reason', null,
+    'token_age_seconds', v_age,
+    'check_in', jsonb_build_object(
+      'student_code', v_student.student_code,
+      'student_name', v_student.first_name || ' ' || v_student.last_name,
+      'laboratory_name', v_lab.name,
+      'subject_name', v_subject.name,
+      'check_in_at', v_record.check_in_at,
+      'first_time', v_created));
+end;
+$$;
+
+-- ============================================================
+-- Funciones públicas (RPC). Pasan now() al núcleo.
+-- ============================================================
+
+create or replace function public.qr_open_session(p_subject_id uuid, p_rotation_seconds int default 30)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'authenticated' then
+    raise exception using message = 'NOT_AUTHENTICATED', errcode = '42501';
+  end if;
+  return qr_open_session_at(p_subject_id, p_rotation_seconds, now(), auth.uid());
+end;
+$$;
+
+create or replace function public.qr_close_session(p_session_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'authenticated' then
+    raise exception using message = 'NOT_AUTHENTICATED', errcode = '42501';
+  end if;
+  if not exists (select 1 from qr_sessions where id = p_session_id) then
+    raise exception using message = 'QR_SESSION_NOT_FOUND', errcode = 'P0001';
+  end if;
+  update qr_sessions set closed_at = least(now(), closes_at)
+  where id = p_session_id and closed_at is null;
+end;
+$$;
+
+create or replace function public.qr_current_token(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'authenticated' then
+    raise exception using message = 'NOT_AUTHENTICATED', errcode = '42501';
+  end if;
+  return qr_current_token_at(p_session_id, now());
+end;
+$$;
+
+-- Llamable por anon (el estudiante escanea con su teléfono sin cuenta)
+create or replace function public.qr_check_in(
+  p_token text,
+  p_student_code text,
+  p_first_name text default null,
+  p_last_name text default null,
+  p_career_id uuid default null
+)
+returns jsonb
+language sql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+  select public.qr_check_in_at(p_token, p_student_code, p_first_name, p_last_name, p_career_id, now())
+$$;
+
+-- ============================================================
+-- Cierre automático: ahora marca checkout_source = 'auto' y cierra
+-- también las sesiones QR cuya franja terminó.
+-- ============================================================
+
+create or replace function public.close_expired_sessions_at(p_now timestamptz)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  closed integer;
+begin
+  with candidates as (
+    select distinct on (r.id)
+      r.id,
+      (
+        ((r.check_in_at at time zone 'America/Guayaquil')::date
+          + (s.slot ->> 'endTime')::time)
+        at time zone 'America/Guayaquil'
+      ) as end_ts
+    from usage_records r
+    join subjects subj on subj.id = r.subject_id
+    cross join lateral jsonb_array_elements(subj.schedule) as s(slot)
+    where r.check_out_at is null
+      and (s.slot ->> 'day')::int
+          = extract(dow from (r.check_in_at at time zone 'America/Guayaquil'))::int
+    order by r.id, end_ts desc
+  )
+  update usage_records r
+  set check_out_at = c.end_ts,
+      checkout_source = 'auto'
+  from candidates c
+  where r.id = c.id
+    and p_now > c.end_ts;
+
+  get diagnostics closed = row_count;
+
+  update qr_sessions set closed_at = closes_at
+  where closed_at is null and closes_at <= p_now;
+
+  return closed;
+end;
+$$;
+
+create or replace function public.close_expired_sessions()
+returns integer
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select public.close_expired_sessions_at(now())
+$$;
+
+-- ============================================================
+-- Permisos de ejecución
+-- (Supabase concede EXECUTE a anon/authenticated por defecto en public:
+--  se revoca explícitamente y se concede solo lo necesario.)
+-- ============================================================
+
+revoke execute on function public.qr_sign(bytea, uuid, bigint) from public, anon, authenticated;
+revoke execute on function public.qr_class_slot_end(jsonb, timestamptz) from public, anon, authenticated;
+revoke execute on function public.qr_class_cancelled(uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function public.qr_session_json(uuid) from public, anon, authenticated;
+revoke execute on function public.qr_open_session_at(uuid, int, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function public.qr_current_token_at(uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function public.qr_log_attempt(uuid, uuid, text, text, bigint, int, timestamptz) from public, anon, authenticated;
+revoke execute on function public.qr_check_in_at(text, text, text, text, uuid, timestamptz) from public, anon, authenticated;
+revoke execute on function public.close_expired_sessions_at(timestamptz) from public, anon, authenticated;
+
+revoke execute on function public.qr_open_session(uuid, int) from public, anon;
+revoke execute on function public.qr_close_session(uuid) from public, anon;
+revoke execute on function public.qr_current_token(uuid) from public, anon;
+revoke execute on function public.close_expired_sessions() from public, anon;
+grant execute on function public.qr_open_session(uuid, int) to authenticated;
+grant execute on function public.qr_close_session(uuid) to authenticated;
+grant execute on function public.qr_current_token(uuid) to authenticated;
+grant execute on function public.close_expired_sessions() to authenticated;
+
+revoke execute on function public.qr_check_in(text, text, text, text, uuid) from public;
+grant execute on function public.qr_check_in(text, text, text, text, uuid) to anon, authenticated;
