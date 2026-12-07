@@ -16,7 +16,8 @@ import {
   UserSquare2,
   X,
 } from 'lucide-react'
-import { logout } from '../auth/auth'
+import { useRuntime } from '../app/AppContext'
+import { useAuth } from '../auth/AuthContext'
 import { cn } from '../lib/cn'
 
 const mainNav = [
@@ -73,11 +74,13 @@ function NavItem({
  */
 export function AppLayout() {
   const navigate = useNavigate()
+  const { app, mode } = useRuntime()
+  const { session } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
-  function handleLogout() {
-    logout()
+  async function handleLogout() {
+    await app.signOut()
     navigate('/login', { replace: true })
   }
 
@@ -158,12 +161,18 @@ export function AppLayout() {
         </nav>
 
         <div className="space-y-2 px-5 py-4">
-          <div className="rounded-lg bg-success/15 px-3 py-2 text-xs text-emerald-300">
-            Conectado a Supabase · MFelix93
+          <div
+            className={cn(
+              'rounded-lg px-3 py-2 text-xs',
+              mode === 'demo' ? 'bg-warning/15 text-amber-300' : 'bg-success/15 text-emerald-300',
+            )}
+          >
+            {mode === 'demo' ? 'Modo demo · datos en este navegador' : 'Conectado a Supabase'}
+            {session && <span className="block truncate text-white/50">{session.user.email}</span>}
           </div>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
             className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-white/50 transition-colors hover:bg-sidebar-hover hover:text-white"
           >
             <LogOut className="size-3.5" />

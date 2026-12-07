@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { isConfigured, app, mode } from './infrastructure/container'
 import { AppProvider } from './ui/app/AppProvider'
+import { AuthProvider } from './ui/auth/AuthProvider'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { SetupScreen } from './ui/SetupScreen'
 import { StudentLayout } from './ui/layout/StudentLayout'
@@ -25,6 +26,7 @@ export default function App() {
 
   return (
     <AppProvider runtime={{ app, mode }}>
+    <AuthProvider>
     <ErrorBoundary>
       <BrowserRouter>
       <Routes>
@@ -55,6 +57,7 @@ export default function App() {
       </Routes>
       </BrowserRouter>
     </ErrorBoundary>
+    </AuthProvider>
     </AppProvider>
   )
 }

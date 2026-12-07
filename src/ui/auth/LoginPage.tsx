@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, FlaskConical, Lock } from 'lucide-react'
 import { Button, Card, Field, Input } from '../components/primitives'
-import { login } from './auth'
+import { useApp, useRuntime } from '../app/AppContext'
 
 export function LoginPage() {
+  const app = useApp()
+  const { mode } = useRuntime()
   const navigate = useNavigate()
   const location = useLocation()
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -16,13 +18,14 @@ export function LoginPage() {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const ok = await login(username, password)
-    setBusy(false)
-    if (ok) {
+    try {
+      await app.signIn(email, password)
       const from = (location.state as { from?: string } | null)?.from ?? '/admin'
       navigate(from, { replace: true })
-    } else {
-      setError('Usuario o contraseña incorrectos.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -33,15 +36,17 @@ export function LoginPage() {
           <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-xl bg-primary text-white">
             <FlaskConical className="size-6" />
           </div>
-          <h1 className="text-lg font-bold text-ink">Acceso administrador</h1>
+          <h1 className="text-lg font-bold text-ink">Acceso de técnicos y docentes</h1>
           <p className="mt-1 text-sm text-ink-soft">Registro de Laboratorios · Facultad de Mecánica</p>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <Field label="Usuario" required>
+          <Field label="Correo" required>
             <Input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              type="email"
+              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               autoComplete="username"
               required
               autoFocus
@@ -50,6 +55,7 @@ export function LoginPage() {
           <Field label="Contraseña" required>
             <Input
               type="password"
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
@@ -69,6 +75,14 @@ export function LoginPage() {
             {busy ? 'Verificando…' : 'Ingresar'}
           </Button>
         </form>
+
+        {mode === 'demo' && (
+          <p className="mt-5 rounded-lg bg-primary-soft px-4 py-3 text-xs text-primary">
+            <strong>Modo demo</strong> (datos en este navegador): ingresa con{' '}
+            <code className="font-mono">admin@demo.local</code> /{' '}
+            <code className="font-mono">demo1234</code>.
+          </p>
+        )}
       </Card>
     </div>
   )
