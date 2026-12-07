@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertCircle, MapPin, Microscope, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import type { Laboratory } from '@/domain/laboratory'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import {
@@ -14,6 +14,7 @@ import {
 } from '../components/primitives'
 
 export function LaboratoriosPage() {
+  const app = useApp()
   const { data, loading, reload } = useLiveQuery(() => app.getMonitorData(), [], { live: true })
 
   const [showForm, setShowForm] = useState(false)

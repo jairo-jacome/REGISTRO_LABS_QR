@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertCircle, CalendarRange, CheckCircle2, Trash2 } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import {
   Badge,
@@ -19,6 +19,7 @@ const formatDate = (iso: string) => {
 }
 
 export function PeriodosPage() {
+  const app = useApp()
   const { data: periods, loading, reload } = useLiveQuery(() => app.listPeriods(), [], { live: true })
 
   const [name, setName] = useState('')

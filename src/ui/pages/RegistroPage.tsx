@@ -11,7 +11,7 @@ import {
   UserRound,
   Zap,
 } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import type { CheckInResult } from '@/application/use-cases/quickCheckIn'
 import type { StudentLookup } from '@/application/use-cases/lookupStudent'
 import type { Subject } from '@/domain/catalog'
@@ -30,6 +30,7 @@ const modes = [
 ] as const
 
 export function RegistroPage() {
+  const app = useApp()
   const [mode, setMode] = useState<Mode>('quick')
   const [studentCode, setStudentCode] = useState('')
   const [lookup, setLookup] = useState<StudentLookup | null>(null)

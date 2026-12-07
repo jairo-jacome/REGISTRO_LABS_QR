@@ -1,11 +1,12 @@
 import { Activity, Clock, GraduationCap, TrendingUp } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import { formatDuration } from '@/domain/usageRecord'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import { Badge, Card, EmptyState, PageHeader, Spinner, Table, Td, Th } from '../components/primitives'
 import { formatTime } from '../lib/format'
 
 export function DashboardPage() {
+  const app = useApp()
   const { data, loading } = useLiveQuery(() => app.getDashboardStats(), [], { live: true })
 
   if (loading || !data) {

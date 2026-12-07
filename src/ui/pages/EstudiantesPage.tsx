@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Search, Trash2, Users } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import {
   Button,
@@ -16,6 +16,7 @@ import {
 import { formatDate } from '../lib/format'
 
 export function EstudiantesPage() {
+  const app = useApp()
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { data: students, loading, reload } = useLiveQuery(() => app.listStudents(), [], { live: true })

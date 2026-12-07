@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 
 /**
  * Hook de consulta con soporte de tiempo real: ejecuta el fetcher y,
@@ -11,6 +11,7 @@ export function useLiveQuery<T>(
   deps: unknown[] = [],
   options: { live?: boolean } = {},
 ) {
+  const app = useApp()
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +59,7 @@ export function useLiveQuery<T>(
   useEffect(() => {
     if (!options.live) return
     return app.subscribeToSessions(() => void reload())
-  }, [options.live, reload])
+  }, [app, options.live, reload])
 
   return { data, loading, error, reload }
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { AlertCircle, Pencil, Trash2, UserSquare2, X } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import type { Teacher } from '@/domain/catalog'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import {
@@ -20,6 +20,7 @@ import {
 import { cn } from '../lib/cn'
 
 export function DocentesPage() {
+  const app = useApp()
   const { data: teachers, loading, reload } = useLiveQuery(() => app.listTeachers(), [], { live: true })
   const { data: subjects, reload: reloadSubjects } = useLiveQuery(() => app.listSubjects(), [], { live: true })
   const { data: careers } = useLiveQuery(() => app.listCareers(), [])

@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import type { CalendarClass } from '@/application/use-cases/getWeekSchedule'
 import { DAY_NAMES } from '@/domain/schedule'
 import { addDays, toIsoDate } from '@/domain/week'
@@ -33,6 +33,7 @@ const formatRange = (monday: string, friday: string) => {
 }
 
 export function CalendarioPage() {
+  const app = useApp()
   const [anchor, setAnchor] = useState(todayISO())
   const [labFilter, setLabFilter] = useState('')
 

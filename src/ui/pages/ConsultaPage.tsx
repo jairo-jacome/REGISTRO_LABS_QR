@@ -10,7 +10,7 @@ import {
   GraduationCap,
   Microscope,
 } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import {
   Badge,
@@ -48,6 +48,7 @@ const dayNameOf = (isoDate: string) =>
 type Scope = 'day' | 'period'
 
 export function ConsultaPage() {
+  const app = useApp()
   const [scope, setScope] = useState<Scope>('day')
   const [periodId, setPeriodId] = useState('')
   const [teacherId, setTeacherId] = useState('')

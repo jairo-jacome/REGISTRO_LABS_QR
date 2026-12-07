@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LogOut, MonitorDot } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import { formatDuration, sessionDurationMinutes } from '@/domain/usageRecord'
 import { slotForDate } from '@/domain/schedule'
 import { useLiveQuery } from '../hooks/useLiveQuery'
@@ -20,6 +20,7 @@ import {
 import { formatTime } from '../lib/format'
 
 export function MonitorPage() {
+  const app = useApp()
   const { data, loading, reload } = useLiveQuery(() => app.getMonitorData(), [], { live: true })
   const { data: subjects } = useLiveQuery(() => app.listSubjects(), [], { live: true })
 

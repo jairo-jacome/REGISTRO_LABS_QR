@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertCircle, BookOpen, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { app } from '@/infrastructure/container'
+import { useApp } from '../app/AppContext'
 import type { Subject } from '@/domain/catalog'
 import {
   DAY_NAMES,
@@ -25,6 +25,7 @@ import {
 } from '../components/primitives'
 
 export function AsignaturasPage() {
+  const app = useApp()
   const { data: subjects, loading, reload } = useLiveQuery(() => app.listSubjects(), [], { live: true })
   const { data: careers } = useLiveQuery(() => app.listCareers(), [])
   const { data: labs } = useLiveQuery(() => app.listLaboratories(), [])

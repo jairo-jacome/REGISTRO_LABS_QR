@@ -22,3 +22,4 @@ const client = createSupabaseClient(
 )
 
 export const app = createApplication(createSupabasePorts(client))
+export const mode = 'supabase' as const
