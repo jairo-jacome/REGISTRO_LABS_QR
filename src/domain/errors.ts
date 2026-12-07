@@ -122,3 +122,47 @@ export class SessionNotFoundError extends DomainError {
     super('SESSION_NOT_FOUND', 'No se encontró la sesión indicada.')
   }
 }
+
+// ---------- Código QR dinámico y autenticación ----------
+
+export class InvalidRotationSecondsError extends DomainError {
+  constructor() {
+    super(
+      'INVALID_ROTATION_SECONDS',
+      'El intervalo de rotación del QR debe ser un número entero entre 10 y 120 segundos.',
+    )
+  }
+}
+
+export class QrSessionNotFoundError extends DomainError {
+  constructor() {
+    super('QR_SESSION_NOT_FOUND', 'No se encontró la sesión QR indicada.')
+  }
+}
+
+export class QrSessionClosedError extends DomainError {
+  constructor() {
+    super('QR_SESSION_CLOSED', 'La sesión QR ya está cerrada.')
+  }
+}
+
+export class QrSessionAlreadyOpenError extends DomainError {
+  constructor(subjectName: string) {
+    super(
+      'QR_SESSION_ALREADY_OPEN',
+      `Ya hay una sesión QR abierta para ${subjectName}. Ciérrala antes de abrir otra.`,
+    )
+  }
+}
+
+export class NotAuthenticatedError extends DomainError {
+  constructor() {
+    super('NOT_AUTHENTICATED', 'Debes iniciar sesión como técnico o docente para esta acción.')
+  }
+}
+
+export class InvalidCredentialsError extends DomainError {
+  constructor() {
+    super('INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.')
+  }
+}
