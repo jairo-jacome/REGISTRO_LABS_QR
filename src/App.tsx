@@ -21,6 +21,7 @@ import { DocentesPage } from './ui/pages/DocentesPage'
 import { InicioPage } from './ui/pages/InicioPage'
 import { EscanearPage } from './ui/pages/EscanearPage'
 import { QrPage } from './ui/pages/QrPage'
+import { IndicadoresQrPage } from './ui/pages/IndicadoresQrPage'
 
 export default function App() {
   if (!isConfigured) {
@@ -48,6 +49,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="monitor" element={<MonitorPage />} />
             <Route path="qr" element={<QrPage />} />
+            <Route path="indicadores-qr" element={<IndicadoresQrPage />} />
             <Route path="registro-asistido" element={<RegistroPage />} />
           <Route path="calendario" element={<CalendarioPage />} />
             <Route path="consulta" element={<ConsultaPage />} />

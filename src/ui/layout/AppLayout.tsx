@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   Activity,
+  BarChart3,
   BookOpen,
   CalendarDays,
   CalendarRange,
@@ -29,6 +30,7 @@ const mainNav = [
   { to: '/admin/registro-asistido', label: 'Registro asistido', icon: ClipboardPen },
   { to: '/admin/calendario', label: 'Calendario', icon: CalendarDays },
   { to: '/admin/consulta', label: 'Consulta y reportes', icon: FileBarChart2 },
+  { to: '/admin/indicadores-qr', label: 'Indicadores QR', icon: BarChart3 },
   { to: '/admin/estudiantes', label: 'Estudiantes', icon: GraduationCap },
 ]
 
