@@ -11,9 +11,9 @@
 #   PG_EXTERNAL=1  no gestionar el clúster: usar PGHOST/PGPORT/PGUSER ya configurados
 #
 # Ejecuta dos escenarios, cada uno en una base nueva:
-#   1. migrations: schema.sql + migraciones en orden
+#   1. migrations: schema.sql + migraciones en orden + semilla (dos veces)
 #   2. installer : INSTALAR_TODO.sql ejecutado DOS veces (idempotencia)
-# y sobre cada uno qr_tests.sql y rls_tests.sql.
+# y sobre cada uno seed_tests.sql, qr_tests.sql y rls_tests.sql.
 # ============================================================
 set -euo pipefail
 
@@ -63,6 +63,7 @@ run_scenario() {
     "${PSQL[@]}" -d "$db" -f "$WORK/$(basename "$f")" >/dev/null 2>"$WORK/err.log" || {
       cat "$WORK/err.log"; echo "✗ falló al cargar $f"; exit 1; }
   done
+  "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/seed_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/qr_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/rls_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   local total failed
@@ -88,7 +89,9 @@ run_scenario migrations \
   "$M/auto_checkout.sql" \
   "$M/subjects_level_parallel.sql" \
   "$M/qr_dynamic.sql" \
-  "$M/rls_hardening.sql"
+  "$M/rls_hardening.sql" \
+  "$ROOT/supabase/seeds/catalogo_computo.sql" \
+  "$ROOT/supabase/seeds/catalogo_computo.sql"
 run_scenario installer \
   "$ROOT/supabase/INSTALAR_TODO.sql" \
   "$ROOT/supabase/INSTALAR_TODO.sql"

@@ -1,0 +1,628 @@
+{
+ "capacidad_provisional": 45,
+ "laboratorios": [
+  {
+   "codigo": "LC-MI",
+   "nombre": "Laboratorio de Cómputo de Mantenimiento Industrial",
+   "carrera_supuesta": "Ingeniería en Mantenimiento Industrial"
+  },
+  {
+   "codigo": "LC-IND1",
+   "nombre": "Laboratorio de Cómputo de Industrial 1",
+   "carrera_supuesta": "Ingeniería Industrial"
+  },
+  {
+   "codigo": "LC-IND2",
+   "nombre": "Laboratorio de Cómputo de Industrial 2",
+   "carrera_supuesta": "Ingeniería Industrial"
+  },
+  {
+   "codigo": "LC-MEC1",
+   "nombre": "Laboratorio de Cómputo de Mecánica 1",
+   "carrera_supuesta": "Ingeniería Mecánica"
+  },
+  {
+   "codigo": "LC-MEC2",
+   "nombre": "Laboratorio de Cómputo de Mecánica 2",
+   "carrera_supuesta": "Ingeniería Mecánica"
+  },
+  {
+   "codigo": "LC-AUT",
+   "nombre": "Laboratorio de Cómputo de Automotriz",
+   "carrera_supuesta": "Ingeniería Automotriz"
+  }
+ ],
+ "asignaturas": [
+  {
+   "lab": "LC-MI",
+   "docente": "Jairo René Jácome Tinoco",
+   "materia": "Fundamentos de Programación",
+   "pao": 1,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    },
+    {
+     "day": 3,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    }
+   ],
+   "matriculados": 27,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MI",
+   "docente": "Jairo René Jácome Tinoco",
+   "materia": "Programación",
+   "pao": 2,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 2,
+     "startTime": "17:00",
+     "endTime": "19:00"
+    },
+    {
+     "day": 4,
+     "startTime": "17:00",
+     "endTime": "19:00"
+    }
+   ],
+   "matriculados": 15,
+   "nota": "Termina a las 19:00: el sistema original solo admite hasta las 18:00"
+  },
+  {
+   "lab": "LC-MI",
+   "docente": "Jairo René Jácome Tinoco",
+   "materia": "Programación",
+   "pao": 2,
+   "paralelo": "2",
+   "horario": [
+    {
+     "day": 4,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 5,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 15,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MI",
+   "docente": "Santiago Choto Chariguaman",
+   "materia": "Dibujo Técnico",
+   "pao": 2,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 4,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    }
+   ],
+   "matriculados": 35,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MI",
+   "docente": "Santiago Choto Chariguaman",
+   "materia": "Dibujo Asistido por Computadora",
+   "pao": 3,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 4,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 22,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MI",
+   "docente": "César Gallegos",
+   "materia": "Ingeniería de la Fiabilidad",
+   "pao": 7,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": "Fila repetida en Industrial 2 con el mismo docente, horario y número"
+  },
+  {
+   "lab": "LC-IND2",
+   "docente": "César Gallegos",
+   "materia": "Ingeniería de la Fiabilidad",
+   "pao": 7,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": "Fila repetida en Mantenimiento Industrial"
+  },
+  {
+   "lab": "LC-IND2",
+   "docente": "Jairo René Jácome Tinoco",
+   "materia": "Fundamentos de Programación",
+   "pao": 3,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Santiago López",
+   "materia": "CAD",
+   "pao": 2,
+   "paralelo": "2",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    }
+   ],
+   "matriculados": 23,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Santiago López",
+   "materia": "Mecanismos",
+   "pao": null,
+   "paralelo": null,
+   "horario": [
+    {
+     "day": 4,
+     "startTime": "14:00",
+     "endTime": "16:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": "El Excel dice 'lunes de 07H00' sin hora de fin: esa franja no se cargó. Sin PAO ni paralelo"
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Miguel Aquino",
+   "materia": "MEF",
+   "pao": null,
+   "paralelo": null,
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "14:00",
+     "endTime": "16:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": "Sin PAO ni paralelo"
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Diego Barba Maji",
+   "materia": "Vibraciones Mecánicas",
+   "pao": 7,
+   "paralelo": "1",
+   "horario": [],
+   "matriculados": 24,
+   "nota": "Sin horario en el Excel"
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Diego Barba Maji",
+   "materia": "Metodología de la Investigación",
+   "pao": 2,
+   "paralelo": "1",
+   "horario": [],
+   "matriculados": 13,
+   "nota": "Sin horario en el Excel"
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Alexandra Pazmiño Armijos",
+   "materia": "Electrónica",
+   "pao": 7,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    },
+    {
+     "day": 2,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 5,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 34,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Gabriela Mafla",
+   "materia": "Instrumentación",
+   "pao": 6,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    }
+   ],
+   "matriculados": 20,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC2",
+   "docente": "Geovanny Novillo Andrade",
+   "materia": "Estructuras Metálicas",
+   "pao": null,
+   "paralelo": null,
+   "horario": [],
+   "matriculados": 43,
+   "nota": "Sin horario, PAO ni paralelo en el Excel"
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Jorge Buñay Guamán",
+   "materia": "Métodos Numéricos",
+   "pao": 4,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 2,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 3,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 5,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 17,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Jorge Buñay Guamán",
+   "materia": "Álgebra Lineal",
+   "pao": 1,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 32,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Jorge Buñay Guamán",
+   "materia": "Estadística",
+   "pao": 5,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 5,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    }
+   ],
+   "matriculados": 28,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Miguel Escobar",
+   "materia": "Dibujo Asistido por Computadora",
+   "pao": 2,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    }
+   ],
+   "matriculados": 19,
+   "nota": ""
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Blanca Hidalgo",
+   "materia": "Fundamentos de Programación",
+   "pao": null,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 4,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 30,
+   "nota": "Sin PAO"
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Blanca Hidalgo",
+   "materia": "Fundamentos de Programación",
+   "pao": null,
+   "paralelo": "2",
+   "horario": [
+    {
+     "day": 2,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    },
+    {
+     "day": 4,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    }
+   ],
+   "matriculados": 6,
+   "nota": "Sin PAO"
+  },
+  {
+   "lab": "LC-MEC1",
+   "docente": "Blanca Hidalgo",
+   "materia": "Fundamentos de Programación",
+   "pao": null,
+   "paralelo": "3",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 21,
+   "nota": "Sin PAO"
+  },
+  {
+   "lab": "LC-AUT",
+   "docente": "Edwin Rodolfo Pozo Safla",
+   "materia": "Diseño Automotriz",
+   "pao": 7,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 4,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    }
+   ],
+   "matriculados": 21,
+   "nota": ""
+  },
+  {
+   "lab": "LC-AUT",
+   "docente": "Edwin Rodolfo Pozo Safla",
+   "materia": "Diseño Automotriz",
+   "pao": 7,
+   "paralelo": "2",
+   "horario": [
+    {
+     "day": 2,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    },
+    {
+     "day": 3,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    },
+    {
+     "day": 4,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 23,
+   "nota": "El Excel dice '15H00 a 178H00': se tomó 17:00"
+  },
+  {
+   "lab": "LC-AUT",
+   "docente": "Edwin Rodolfo Pozo Safla",
+   "materia": "DAC",
+   "pao": 2,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 2,
+     "startTime": "09:00",
+     "endTime": "11:00"
+    },
+    {
+     "day": 2,
+     "startTime": "13:00",
+     "endTime": "15:00"
+    },
+    {
+     "day": 3,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 31,
+   "nota": ""
+  },
+  {
+   "lab": "LC-AUT",
+   "docente": "Carlos Alberto Gallardo Naula",
+   "materia": "DAC",
+   "pao": 2,
+   "paralelo": "2",
+   "horario": [
+    {
+     "day": 4,
+     "startTime": "13:00",
+     "endTime": "17:00"
+    },
+    {
+     "day": 5,
+     "startTime": "13:00",
+     "endTime": "15:00"
+    }
+   ],
+   "matriculados": 24,
+   "nota": "Jueves de 13:00 a 17:00 (4 horas), tal como está en el Excel"
+  },
+  {
+   "lab": "LC-AUT",
+   "docente": "Blanca Hidalgo",
+   "materia": "Fundamentos de Programación",
+   "pao": 1,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 1,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    },
+    {
+     "day": 3,
+     "startTime": "15:00",
+     "endTime": "17:00"
+    }
+   ],
+   "matriculados": 27,
+   "nota": ""
+  },
+  {
+   "lab": "LC-IND1",
+   "docente": "Ángel Guamán Lozano",
+   "materia": "Simulación de Procesos",
+   "pao": 8,
+   "paralelo": "1",
+   "horario": [
+    {
+     "day": 3,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 4,
+     "startTime": "07:00",
+     "endTime": "09:00"
+    },
+    {
+     "day": 5,
+     "startTime": "11:00",
+     "endTime": "13:00"
+    }
+   ],
+   "matriculados": 26,
+   "nota": ""
+  }
+ ],
+ "docentes_sin_materia": [
+  {
+   "lab": "LC-IND1",
+   "docente": "Bryan Guananga"
+  },
+  {
+   "lab": "LC-IND1",
+   "docente": "Eugenia Naranjo"
+  }
+ ]
+}

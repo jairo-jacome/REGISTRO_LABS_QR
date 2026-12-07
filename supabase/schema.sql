@@ -143,22 +143,6 @@ create policy "notas acceso publico" on class_notes for all using (true) with ch
 
 alter publication supabase_realtime add table usage_records;
 
--- ---------- Datos iniciales (ESPOCH · Facultad de Mecánica) ----------
-
-insert into careers (name) values
-  ('Ingeniería Mecánica'),
-  ('Ingeniería Industrial'),
-  ('Ingeniería en Mantenimiento Industrial'),
-  ('Ingeniería Automotriz')
-on conflict (name) do nothing;
-
-insert into laboratories (code, name, location, capacity) values
-  ('LAB-IC',  'Laboratorio de Instrumentación y Control',     'Facultad de Mecánica', 40),
-  ('LAB-RM',  'Laboratorio de Resistencia de Materiales',     'Facultad de Mecánica', 40),
-  ('LAB-MET', 'Laboratorio de Metrología',                    'Facultad de Mecánica', 40),
-  ('LAB-TH',  'Laboratorio de Turbomaquinaria e Hidráulica',  'Facultad de Mecánica', 40)
-on conflict (code) do nothing;
-
-insert into academic_periods (name, start_date, end_date, is_active) values
-  ('Marzo - Julio 2026', '2026-03-01', '2026-07-31', true)
-on conflict (name) do nothing;
+-- ---------- Datos iniciales ----------
+-- El catálogo (carreras, período vigente, los 6 laboratorios de cómputo,
+-- docentes y asignaturas) está en seeds/catalogo_computo.sql.
