@@ -51,7 +51,10 @@ create table if not exists subjects (
   career_id uuid references careers(id) on delete set null,
   laboratory_id uuid references laboratories(id) on delete set null,
   teacher_id uuid references teachers(id) on delete set null,
-  schedule jsonb not null default '[]'::jsonb
+  schedule jsonb not null default '[]'::jsonb,
+  level int check (level >= 1),                 -- PAO (nivel/semestre)
+  parallel text,                                -- paralelo, p. ej. '1'
+  enrolled int check (enrolled >= 0)            -- estudiantes matriculados
 );
 
 -- ---------- Estudiantes ----------

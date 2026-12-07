@@ -131,7 +131,7 @@ export function EscanearPage() {
               </p>
               <p className="flex items-center gap-2 text-ink-soft">
                 <ScanLine className="size-4 text-primary" />
-                {outcome.checkIn.subjectName}
+                {outcome.checkIn.subjectLabel}
               </p>
               <p className="flex items-center gap-2 text-ink-soft">
                 <Clock className="size-4 text-primary" />

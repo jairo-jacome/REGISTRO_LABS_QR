@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { AlertCircle, BookOpen, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useApp } from '../app/AppContext'
-import type { Subject } from '@/domain/catalog'
+import { subjectLabel, type Subject } from '@/domain/catalog'
 import {
   DAY_NAMES,
   SCHEDULE_HOURS,
@@ -35,6 +35,9 @@ export function AsignaturasPage() {
   const [name, setName] = useState('')
   const [careerId, setCareerId] = useState('')
   const [laboratoryId, setLaboratoryId] = useState('')
+  const [level, setLevel] = useState('')
+  const [parallel, setParallel] = useState('')
+  const [enrolled, setEnrolled] = useState('')
   const [slots, setSlots] = useState<ScheduleSlot[]>([])
   const [newSlot, setNewSlot] = useState<ScheduleSlot>({ day: 1, startTime: '07:00', endTime: '09:00' })
   const [error, setError] = useState<string | null>(null)
@@ -50,6 +53,9 @@ export function AsignaturasPage() {
     setName('')
     setCareerId('')
     setLaboratoryId('')
+    setLevel('')
+    setParallel('')
+    setEnrolled('')
     setSlots([])
     setNewSlot({ day: 1, startTime: '07:00', endTime: '09:00' })
     setError(null)
@@ -60,6 +66,9 @@ export function AsignaturasPage() {
     setName(subject.name)
     setCareerId(subject.careerId ?? '')
     setLaboratoryId(subject.laboratoryId ?? '')
+    setLevel(subject.level?.toString() ?? '')
+    setParallel(subject.parallel ?? '')
+    setEnrolled(subject.enrolled?.toString() ?? '')
     setSlots(subject.schedule)
     setError(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -99,12 +108,24 @@ export function AsignaturasPage() {
       }
       schedule = [newSlot]
     }
+    // PAO, paralelo y matriculados son opcionales (vacío = no se conoce)
+    const levelValue = level.trim() === '' ? null : Number(level)
+    const enrolledValue = enrolled.trim() === '' ? null : Number(enrolled)
+    if (levelValue !== null && (!Number.isInteger(levelValue) || levelValue < 1)) {
+      setError('El PAO debe ser un número entero mayor o igual a 1.')
+      return
+    }
+    if (enrolledValue !== null && (!Number.isInteger(enrolledValue) || enrolledValue < 0)) {
+      setError('Los matriculados deben ser un número entero mayor o igual a 0.')
+      return
+    }
+    const extra = { level: levelValue, parallel: parallel.trim() || null, enrolled: enrolledValue }
     setSaving(true)
     try {
       if (editing) {
-        await app.updateSubject({ id: editing.id, name: name.trim(), careerId, laboratoryId, schedule })
+        await app.updateSubject({ id: editing.id, name: name.trim(), careerId, laboratoryId, schedule, ...extra })
       } else {
-        await app.createSubject({ name: name.trim(), careerId, laboratoryId, schedule })
+        await app.createSubject({ name: name.trim(), careerId, laboratoryId, schedule, ...extra })
       }
       resetForm()
       await reload()
@@ -131,7 +152,7 @@ export function AsignaturasPage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <BookOpen className="size-4 text-primary" />
-              {editing ? `Editando: ${editing.name}` : 'Nueva asignatura'}
+              {editing ? `Editando: ${subjectLabel(editing)}` : 'Nueva asignatura'}
             </h2>
             {editing && (
               <Button variant="ghost" className="h-7 px-2 text-xs" onClick={resetForm}>
@@ -149,6 +170,17 @@ export function AsignaturasPage() {
                 required
               />
             </Field>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="PAO">
+                <Input name="level" type="number" min={1} step={1} value={level} onChange={(e) => setLevel(e.target.value)} placeholder="—" />
+              </Field>
+              <Field label="Paralelo">
+                <Input name="parallel" value={parallel} onChange={(e) => setParallel(e.target.value)} placeholder="Ej. 1" maxLength={10} />
+              </Field>
+              <Field label="Matriculados">
+                <Input name="enrolled" type="number" min={0} step={1} value={enrolled} onChange={(e) => setEnrolled(e.target.value)} placeholder="—" />
+              </Field>
+            </div>
             <Field label="Carrera" required>
               <Select value={careerId} onChange={(e) => setCareerId(e.target.value)} required>
                 <option value="">— Seleccionar —</option>
@@ -272,6 +304,9 @@ export function AsignaturasPage() {
               <thead>
                 <tr>
                   <Th>Asignatura</Th>
+                  <Th>PAO</Th>
+                  <Th>Paralelo</Th>
+                  <Th className="text-right">Matric.</Th>
                   <Th>Carrera</Th>
                   <Th>Laboratorio</Th>
                   <Th>Docente</Th>
@@ -283,6 +318,9 @@ export function AsignaturasPage() {
                 {subjects.map((s) => (
                   <tr key={s.id} className="hover:bg-canvas/60">
                     <Td className="font-medium">{s.name}</Td>
+                    <Td>{s.level ?? <span className="text-ink-faint">—</span>}</Td>
+                    <Td>{s.parallel ?? <span className="text-ink-faint">—</span>}</Td>
+                    <Td className="text-right">{s.enrolled ?? <span className="text-ink-faint">—</span>}</Td>
                     <Td>{careerName(s.careerId)}</Td>
                     <Td>{labName(s.laboratoryId)}</Td>
                     <Td className={s.teacherId ? '' : 'text-ink-faint'}>{teacherName(s.teacherId)}</Td>
@@ -300,7 +338,7 @@ export function AsignaturasPage() {
                         <Button
                           variant="danger"
                           className="h-8 px-2.5 text-xs"
-                          onClick={() => void handleDelete(s.id, s.name)}
+                          onClick={() => void handleDelete(s.id, subjectLabel(s))}
                           title="Eliminar asignatura"
                         >
                           <Trash2 className="size-3.5" />

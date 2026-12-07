@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { subjectLabel } from '@/domain/catalog'
 import {
   CalendarDays,
   CalendarRange,
@@ -226,7 +227,7 @@ export function ConsultaPage() {
               <option value="">— Seleccionar —</option>
               {filteredSubjects.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {subjectLabel(s)}
                 </option>
               ))}
             </Select>

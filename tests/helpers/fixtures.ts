@@ -62,9 +62,9 @@ export function baseState(): MemoryState {
       { id: IDS.labSmall, code: 'LAB-S', name: 'Laboratorio Pequeño', location: null, capacity: 1, isActive: true },
     ],
     subjects: [
-      { id: IDS.subjectA, name: 'Metrología', careerId: IDS.career, laboratoryId: IDS.labA, teacherId: IDS.teacher, schedule: morning },
-      { id: IDS.subjectB, name: 'Hidráulica', careerId: IDS.career, laboratoryId: IDS.labB, teacherId: IDS.teacher, schedule: morning },
-      { id: IDS.subjectSmall, name: 'Seminario', careerId: IDS.career, laboratoryId: IDS.labSmall, teacherId: null, schedule: morning },
+      { id: IDS.subjectA, name: 'Metrología', careerId: IDS.career, laboratoryId: IDS.labA, teacherId: IDS.teacher, schedule: morning, level: 1, parallel: '1', enrolled: 27 },
+      { id: IDS.subjectB, name: 'Hidráulica', careerId: IDS.career, laboratoryId: IDS.labB, teacherId: IDS.teacher, schedule: morning, level: 2, parallel: '1', enrolled: 15 },
+      { id: IDS.subjectSmall, name: 'Seminario', careerId: IDS.career, laboratoryId: IDS.labSmall, teacherId: null, schedule: morning, level: null, parallel: null, enrolled: null },
       {
         id: IDS.subjectAfternoon,
         name: 'Control',
@@ -72,6 +72,9 @@ export function baseState(): MemoryState {
         laboratoryId: IDS.labA,
         teacherId: null,
         schedule: [{ day: 1, startTime: '14:00', endTime: '16:00' }],
+        level: 3,
+        parallel: '2',
+        enrolled: 20,
       },
     ],
     students: [

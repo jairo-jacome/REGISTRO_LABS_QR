@@ -1,4 +1,5 @@
 import type { Ports } from '../ports'
+import { subjectLabel } from '@/domain/catalog'
 import type { Laboratory } from '@/domain/laboratory'
 import type { ClassNote } from '@/domain/classNote'
 import { mondayOf, weekDates } from '@/domain/week'
@@ -6,6 +7,7 @@ import { mondayOf, weekDates } from '@/domain/week'
 /** Una clase concreta del calendario: asignatura + fecha + franja. */
 export interface CalendarClass {
   subjectId: string
+  /** Etiqueta inequívoca: nombre + PAO + paralelo. */
   subjectName: string
   teacherName: string | null
   careerName: string | null
@@ -65,7 +67,7 @@ export function makeGetWeekSchedule(
         )
         classes.push({
           subjectId: subject.id,
-          subjectName: subject.name,
+          subjectName: subjectLabel(subject),
           teacherName: teacherName(subject.teacherId),
           careerName: careerName(subject.careerId),
           laboratoryId: subject.laboratoryId,

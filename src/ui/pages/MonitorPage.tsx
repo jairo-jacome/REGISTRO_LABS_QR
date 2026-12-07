@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { subjectLabel } from '@/domain/catalog'
 import { LogOut, MonitorDot } from 'lucide-react'
 import { useApp } from '../app/AppContext'
 import { formatDuration, sessionDurationMinutes } from '@/domain/usageRecord'
@@ -144,7 +145,7 @@ export function MonitorPage() {
                 <option value="">Todas</option>
                 {(subjects ?? []).map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {subjectLabel(s)}
                   </option>
                 ))}
               </Select>
@@ -184,7 +185,7 @@ export function MonitorPage() {
                       </span>
                     </Td>
                     <Td>{s.laboratory.name}</Td>
-                    <Td>{s.subjectName ?? '—'}</Td>
+                    <Td>{s.subjectLabel ?? '—'}</Td>
                     <Td>{s.teacherName ?? '—'}</Td>
                     <Td>{formatTime(s.checkInAt)}</Td>
                     <Td>

@@ -44,6 +44,8 @@ export interface ScanOutcome {
     studentName: string
     laboratoryName: string
     subjectName: string
+    /** Nombre + PAO + paralelo. */
+    subjectLabel: string
     checkInAt: string
   }
 }

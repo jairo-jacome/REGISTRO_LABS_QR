@@ -121,4 +121,14 @@ exception when others then
   perform tap.ok(sqlerrm = p_message, p_name, 'mensaje=' || sqlerrm);
 end $$;
 
+-- La sentencia debe fallar con el SQLSTATE indicado (p. ej. 23514 check_violation)
+create or replace function tap.fails(p_sql text, p_sqlstate text, p_name text)
+returns void language plpgsql as $$
+begin
+  execute p_sql;
+  perform tap.ok(false, p_name, 'no lanzó error');
+exception when others then
+  perform tap.ok(sqlstate = p_sqlstate, p_name, 'sqlstate=' || sqlstate || ' ' || sqlerrm);
+end $$;
+
 grant execute on all functions in schema tap to anon, authenticated;

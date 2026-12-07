@@ -6,6 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { QrDisplayToken, QrGateway } from '@/application/ports'
 import type { QrSession } from '@/domain/qrSession'
+import { subjectLabel } from '@/domain/catalog'
 import {
   isScanResult,
   scanMessage,
@@ -100,6 +101,8 @@ interface CheckInJson {
     student_name: string
     laboratory_name: string
     subject_name: string
+    subject_level?: number | null
+    subject_parallel?: string | null
     check_in_at: string
   }
 }
@@ -184,6 +187,11 @@ export function supabaseQrGateway(sb: SupabaseClient): QrGateway {
               studentName: j.check_in.student_name,
               laboratoryName: j.check_in.laboratory_name,
               subjectName: j.check_in.subject_name,
+              subjectLabel: subjectLabel({
+                name: j.check_in.subject_name,
+                level: j.check_in.subject_level ?? null,
+                parallel: j.check_in.subject_parallel ?? null,
+              }),
               checkInAt: j.check_in.check_in_at,
             }
           : undefined,

@@ -32,6 +32,7 @@ import { supabaseAuthGateway } from './authGateway'
 import type { Student } from '@/domain/student'
 import type { Laboratory } from '@/domain/laboratory'
 import type { Subject } from '@/domain/catalog'
+import { subjectLabel } from '@/domain/catalog'
 import type { CheckinMethod, CheckoutSource, UsageRecord } from '@/domain/usageRecord'
 import type { ScheduleSlot } from '@/domain/schedule'
 import type { ClassNote, ClassNoteType } from '@/domain/classNote'
@@ -85,6 +86,9 @@ interface SubjectRow {
   laboratory_id: string | null
   teacher_id: string | null
   schedule: ScheduleSlot[] | null
+  level?: number | null
+  parallel?: string | null
+  enrolled?: number | null
 }
 
 function toSubject(row: SubjectRow): Subject {
@@ -95,6 +99,9 @@ function toSubject(row: SubjectRow): Subject {
     laboratoryId: row.laboratory_id,
     teacherId: row.teacher_id,
     schedule: row.schedule ?? [],
+    level: row.level ?? null,
+    parallel: row.parallel ?? null,
+    enrolled: row.enrolled ?? null,
   }
 }
 
@@ -280,6 +287,9 @@ function supabaseCatalogRepository(sb: SupabaseClient): CatalogRepository {
           career_id: input.careerId,
           laboratory_id: input.laboratoryId,
           schedule: input.schedule,
+          level: input.level ?? null,
+          parallel: input.parallel?.trim() || null,
+          enrolled: input.enrolled ?? null,
         })
         .select()
         .single()
@@ -294,6 +304,9 @@ function supabaseCatalogRepository(sb: SupabaseClient): CatalogRepository {
           career_id: input.careerId,
           laboratory_id: input.laboratoryId,
           schedule: input.schedule,
+          level: input.level ?? null,
+          parallel: input.parallel?.trim() || null,
+          enrolled: input.enrolled ?? null,
         })
         .eq('id', input.id)
         .select()
@@ -429,14 +442,14 @@ const SESSION_SELECT = `
   checkin_method, checkout_source, qr_session_id,
   students ( id, student_code, first_name, last_name, careers ( name ) ),
   laboratories ( id, code, name ),
-  subjects ( name ),
+  subjects ( name, level, parallel ),
   teachers ( full_name )
 `
 
 interface SessionJoinRow extends RecordRow {
   students: (StudentRow & { careers: { name: string } | null }) | null
   laboratories: LabRow | null
-  subjects: { name: string } | null
+  subjects: { name: string; level: number | null; parallel: string | null } | null
   teachers: { full_name: string } | null
 }
 
@@ -458,6 +471,7 @@ function toSessionView(row: SessionJoinRow): SessionView {
     },
     subjectId: row.subject_id,
     subjectName: row.subjects?.name ?? null,
+    subjectLabel: row.subjects ? subjectLabel(row.subjects) : null,
     teacherName: row.teachers?.full_name ?? null,
     periodId: row.period_id,
     checkInAt: row.check_in_at,

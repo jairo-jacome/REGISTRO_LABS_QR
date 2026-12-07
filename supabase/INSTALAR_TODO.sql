@@ -9,8 +9,12 @@
 -- instalación anterior o volver a ejecutar sin romper nada (idempotente).
 --
 -- Equivale a ejecutar en orden: schema.sql, migrations/class_notes.sql,
--- migrations/auto_checkout.sql, migrations/qr_dynamic.sql y
--- migrations/rls_hardening.sql.
+-- migrations/auto_checkout.sql, migrations/subjects_level_parallel.sql,
+-- migrations/qr_dynamic.sql, migrations/rls_hardening.sql y
+-- seeds/catalogo_computo.sql.
+--
+-- Los bloques «>>> archivo / <<< fin» son copia LITERAL de esos archivos:
+-- no los edites aquí; edita el archivo y ejecuta `npm run sql:sync`.
 -- ================================================================
 
 -- ---------- Períodos académicos ----------
@@ -54,7 +58,10 @@ create table if not exists subjects (
   career_id uuid references careers(id) on delete set null,
   laboratory_id uuid references laboratories(id) on delete set null,
   teacher_id uuid references teachers(id) on delete set null,
-  schedule jsonb not null default '[]'::jsonb
+  schedule jsonb not null default '[]'::jsonb,
+  level int check (level >= 1),                 -- PAO (nivel/semestre)
+  parallel text,                                -- paralelo, p. ej. '1'
+  enrolled int check (enrolled >= 0)            -- estudiantes matriculados
 );
 
 -- ---------- Estudiantes ----------
@@ -124,9 +131,43 @@ do $$ begin
   alter publication supabase_realtime add table usage_records;
 exception when duplicate_object then null; end $$;
 
--- ================================================================
--- CÓDIGO QR DINÁMICO (migrations/qr_dynamic.sql)
--- ================================================================
+-- >>> archivo: migrations/subjects_level_parallel.sql
+-- ============================================================
+-- MIGRACIÓN: PAO, paralelo y matriculados de cada asignatura
+-- Ejecutar DESPUÉS de schema.sql y ANTES de qr_dynamic.sql. Idempotente.
+--
+-- Varias asignaturas comparten nombre (p. ej. «Fundamentos de
+-- Programación» en varios PAO y paralelos): la interfaz las identifica
+-- como «Nombre · PAO n · Pm». Los tres campos son opcionales (null = no
+-- se conoce).
+-- ============================================================
+
+alter table subjects add column if not exists level int;        -- PAO (nivel/semestre)
+alter table subjects add column if not exists parallel text;    -- paralelo, p. ej. '1'
+alter table subjects add column if not exists enrolled int;     -- estudiantes matriculados
+
+do $$ begin
+  alter table subjects add constraint subjects_enrolled_check check (enrolled >= 0);
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  alter table subjects add constraint subjects_level_check check (level >= 1);
+exception when duplicate_object then null; end $$;
+-- <<< fin: migrations/subjects_level_parallel.sql
+
+-- >>> archivo: migrations/qr_dynamic.sql
+-- ============================================================
+-- MIGRACIÓN: Código QR dinámico (anti-suplantación)
+-- Ejecutar DESPUÉS de schema.sql, auto_checkout.sql y subjects_level_parallel.sql.
+-- Ejecutar en: Supabase Dashboard → SQL Editor → New query
+-- Idempotente: se puede ejecutar varias veces.
+--
+-- Token: v1.<session_uuid>.<step>.<sig>
+--   step = floor(epoch_seconds / rotation_seconds)
+--   sig  = primeros 16 hex de HMAC-SHA256(secret, session_uuid || '.' || step)
+-- El secreto (32 bytes por sesión) solo existe en esta base de datos.
+-- ============================================================
+
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
@@ -554,6 +595,8 @@ begin
       'student_name', v_student.first_name || ' ' || v_student.last_name,
       'laboratory_name', v_lab.name,
       'subject_name', v_subject.name,
+      'subject_level', v_subject.level,
+      'subject_parallel', v_subject.parallel,
       'check_in_at', v_record.check_in_at,
       'first_time', v_created));
 end;
@@ -707,10 +750,29 @@ grant execute on function public.close_expired_sessions() to authenticated;
 
 revoke execute on function public.qr_check_in(text, text, text, text, uuid) from public;
 grant execute on function public.qr_check_in(text, text, text, text, uuid) to anon, authenticated;
+-- <<< fin: migrations/qr_dynamic.sql
 
--- ================================================================
--- SEGURIDAD: RLS y privilegios (migrations/rls_hardening.sql)
--- ================================================================
+-- >>> archivo: migrations/rls_hardening.sql
+-- ============================================================
+-- MIGRACIÓN: Endurecimiento de seguridad (RLS + privilegios)
+-- Ejecutar DESPUÉS de qr_dynamic.sql. Idempotente.
+--
+-- Antes: todas las tablas tenían políticas «using (true)» para todos
+-- (cualquiera con la anon key podía leer y modificar estudiantes y
+-- registros). Ahora:
+--   anon          → SOLO lectura de los catálogos que usan las páginas
+--                   públicas (carreras, asignaturas, laboratorios,
+--                   períodos, notas de clase). Sin acceso a estudiantes,
+--                   registros, sesiones QR ni intentos de escaneo; su
+--                   única escritura posible es la RPC qr_check_in().
+--   authenticated → acceso completo a las tablas de negocio (técnicos y
+--                   docentes con cuenta en Supabase Auth). Las sesiones
+--                   QR y los intentos solo se leen: se escriben mediante
+--                   funciones SECURITY DEFINER. La columna «secret» de
+--                   qr_sessions no es legible por nadie fuera de la BD.
+-- ============================================================
+
+-- ---------- 1. Eliminar las políticas abiertas originales ----------
 drop policy if exists "periodos acceso publico" on academic_periods;
 drop policy if exists "carreras acceso publico" on careers;
 drop policy if exists "asignaturas acceso publico" on subjects;
@@ -785,6 +847,7 @@ grant select (id, subject_id, laboratory_id, rotation_seconds, opened_at, closes
 
 revoke all on scan_attempts from authenticated;
 grant select on scan_attempts to authenticated;
+-- <<< fin: migrations/rls_hardening.sql
 
 -- ---------- Tarea programada: cierre automático cada 5 minutos ----------
 create extension if not exists pg_cron;

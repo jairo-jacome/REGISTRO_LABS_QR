@@ -1,4 +1,5 @@
 import type { Ports, SessionView } from '../ports'
+import { subjectLabel } from '@/domain/catalog'
 
 export interface AttendanceFilter {
   periodId: string
@@ -49,7 +50,7 @@ async function buildHeader(
   ])
   return {
     career: careers.find((c) => c.id === subject.careerId)?.name ?? '—',
-    subject: subject.name,
+    subject: subjectLabel(subject),
     teacher: teachers.find((t) => t.id === subject.teacherId)?.fullName ?? '—',
     laboratory: lab?.name ?? '—',
     period: periods.find((p) => p.id === periodId)?.name ?? '—',

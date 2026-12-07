@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { subjectLabel } from '@/domain/catalog'
 import {
   AlertCircle,
   ArrowLeft,
@@ -275,7 +276,7 @@ export function RegistroPage() {
                       />
                       <span className="flex-1">
                         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-                          {s.name}
+                          {subjectLabel(s)}
                           {!enClase && (
                             <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning">
                               Fuera de horario
@@ -389,7 +390,7 @@ export function RegistroPage() {
                     const enClase = !!slotInProgress(s.schedule)
                     return (
                       <option key={s.id} value={s.id} disabled={!enClase}>
-                        {s.name}
+                        {subjectLabel(s)}
                         {enClase ? '' : ' — fuera de horario'}
                       </option>
                     )

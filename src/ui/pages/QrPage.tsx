@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { subjectLabel } from '@/domain/catalog'
 import QRCode from 'qrcode'
 import { AlertCircle, Maximize2, Minimize2, QrCode, Square, Timer, Users } from 'lucide-react'
 import type { QrSession } from '@/domain/qrSession'
@@ -45,7 +46,7 @@ export function QrPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const subjectName = (id: string) => subjects?.find((s) => s.id === id)?.name ?? '—'
+  const subjectName = (id: string) => subjectLabel(subjects?.find((s) => s.id === id))
   const labName = (id: string) => labs?.find((l) => l.id === id)?.name ?? '—'
 
   // Solo asignaturas con clase en este momento (15 min de tolerancia)
@@ -117,7 +118,7 @@ export function QrPage() {
                   </option>
                   {subjectsNow.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} · {labName(s.laboratoryId ?? '')}
+                      {subjectLabel(s)} · {labName(s.laboratoryId ?? '')}
                     </option>
                   ))}
                 </Select>

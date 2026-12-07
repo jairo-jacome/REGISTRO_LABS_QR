@@ -14,7 +14,7 @@ describe('reportes de asistencia', () => {
     await app.quickCheckIn({ studentCode: '9001', subjectId: IDS.subjectA })
     const report = await app.getAttendanceReport({ periodId: IDS.period, subjectId: IDS.subjectA, date: '2026-12-07' })
     expect(report).toMatchObject({
-      subject: 'Metrología',
+      subject: 'Metrología · PAO 1 · P1',
       teacher: 'Ing. Docente Prueba',
       laboratory: 'Laboratorio A',
       career: 'Ingeniería Mecánica',

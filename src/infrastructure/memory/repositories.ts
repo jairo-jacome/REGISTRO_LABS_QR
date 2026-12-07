@@ -19,6 +19,7 @@ import type {
 } from '@/application/ports'
 import type { UsageRecord } from '@/domain/usageRecord'
 import type { Student } from '@/domain/student'
+import { subjectLabel } from '@/domain/catalog'
 import { MemoryStore, newId, type MemoryState } from './store'
 
 /** Error equivalente a una violación de restricción de la base de datos. */
@@ -164,6 +165,9 @@ export function memoryCatalogRepository(store: MemoryStore): CatalogRepository {
           laboratoryId: input.laboratoryId,
           teacherId: null,
           schedule: input.schedule,
+          level: input.level ?? null,
+          parallel: input.parallel ?? null,
+          enrolled: input.enrolled ?? null,
         }
         db.subjects.push(subject)
         return subject
@@ -177,6 +181,9 @@ export function memoryCatalogRepository(store: MemoryStore): CatalogRepository {
           careerId: input.careerId,
           laboratoryId: input.laboratoryId,
           schedule: input.schedule,
+          level: input.level ?? null,
+          parallel: input.parallel ?? null,
+          enrolled: input.enrolled ?? null,
         })
         return { ...s }
       })
@@ -265,6 +272,7 @@ export function toSessionView(db: MemoryState, r: UsageRecord): SessionView {
     laboratory: { id: r.laboratoryId, code: lab?.code ?? '', name: lab?.name ?? '' },
     subjectId: r.subjectId,
     subjectName: db.subjects.find((s) => s.id === r.subjectId)?.name ?? null,
+    subjectLabel: r.subjectId ? subjectLabel(db.subjects.find((s) => s.id === r.subjectId)) : null,
     teacherName: db.teachers.find((t) => t.id === r.teacherId)?.fullName ?? null,
     periodId: r.periodId,
     checkInAt: r.checkInAt,

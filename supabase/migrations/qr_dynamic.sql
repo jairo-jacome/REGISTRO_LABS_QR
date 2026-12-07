@@ -1,6 +1,6 @@
 -- ============================================================
 -- MIGRACIÓN: Código QR dinámico (anti-suplantación)
--- Ejecutar DESPUÉS de schema.sql y auto_checkout.sql.
+-- Ejecutar DESPUÉS de schema.sql, auto_checkout.sql y subjects_level_parallel.sql.
 -- Ejecutar en: Supabase Dashboard → SQL Editor → New query
 -- Idempotente: se puede ejecutar varias veces.
 --
@@ -437,6 +437,8 @@ begin
       'student_name', v_student.first_name || ' ' || v_student.last_name,
       'laboratory_name', v_lab.name,
       'subject_name', v_subject.name,
+      'subject_level', v_subject.level,
+      'subject_parallel', v_subject.parallel,
       'check_in_at', v_record.check_in_at,
       'first_time', v_created));
 end;

@@ -74,7 +74,7 @@ export function demoSeed(today: Date = new Date()): MemoryState {
     careers,
     laboratories: labs,
     teachers,
-    subjects,
+    subjects: subjects.map((s) => ({ ...s, level: null, parallel: null, enrolled: null })),
     students,
     periods: [
       {

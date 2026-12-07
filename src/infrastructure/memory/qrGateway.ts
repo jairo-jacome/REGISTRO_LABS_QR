@@ -54,6 +54,7 @@ import {
 } from '@/domain/errors'
 import { formatSchedule } from '@/domain/schedule'
 import { normalizeStudentCode } from '@/domain/studentCode'
+import { subjectLabel } from '@/domain/catalog'
 import { studentFullName } from '@/domain/student'
 import type { MemoryStore, StoredQrSession } from './store'
 import { newId } from './store'
@@ -286,6 +287,7 @@ export function memoryQrGateway(deps: MemoryQrDeps): QrGateway {
               studentName: studentFullName(student),
               laboratoryName: db.laboratories.find((l) => l.id === record.laboratoryId)?.name ?? '',
               subjectName: db.subjects.find((s) => s.id === record.subjectId)?.name ?? '',
+              subjectLabel: subjectLabel(db.subjects.find((s) => s.id === record.subjectId)),
               checkInAt: record.checkInAt,
             },
           }

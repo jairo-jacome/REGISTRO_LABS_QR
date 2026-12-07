@@ -43,6 +43,14 @@ insert into subjects (id, name, career_id, laboratory_id, schedule) values
      {"day":4,"startTime":"00:00","endTime":"24:00"},{"day":5,"startTime":"00:00","endTime":"24:00"},
      {"day":6,"startTime":"00:00","endTime":"24:00"}]');
 
+update subjects set level = 1, parallel = '1', enrolled = 27 where id = 'aaaaaaaa-0000-4000-8000-0000000000b1';
+
+-- ---------- 0. Columnas PAO / paralelo / matriculados ----------
+select tap.fails('update subjects set enrolled = -1', '23514', 'matriculados negativos rechazados (check)');
+select tap.fails('update subjects set level = 0', '23514', 'PAO 0 rechazado (check)');
+select tap.lives('update subjects set parallel = null, level = null, enrolled = null where id = ''aaaaaaaa-0000-4000-8000-0000000000b2''',
+                 'PAO, paralelo y matriculados admiten null');
+
 insert into class_notes (subject_id, date, type, note) values
   ('aaaaaaaa-0000-4000-8000-0000000000b3', '2026-12-07', 'cancelled', 'Feriado');
 
@@ -104,6 +112,8 @@ select qr_check_in_at(:'tok0', '8677', null, null, null, :t0::timestamptz + inte
 select tap.eq((:'r'::jsonb ->> 'code'), 'valid', 'token vigente → valid');
 select tap.eq((:'r'::jsonb ->> 'token_age_seconds'), '5', 'edad del token = 5 s');
 select tap.eq((:'r'::jsonb #>> '{check_in,laboratory_name}'), 'Lab QR 1', 'laboratorio derivado de la sesión');
+select tap.eq((:'r'::jsonb #>> '{check_in,subject_level}') || '/' || (:'r'::jsonb #>> '{check_in,subject_parallel}'), '1/1',
+              'la respuesta incluye PAO y paralelo de la asignatura');
 select tap.eq((select checkin_method from usage_records where student_id = 'aaaaaaaa-0000-4000-8000-000000000101'),
               'qr', 'registro con checkin_method = qr');
 select tap.eq((select qr_session_id::text from usage_records where student_id = 'aaaaaaaa-0000-4000-8000-000000000101'),

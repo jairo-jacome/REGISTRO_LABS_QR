@@ -14,7 +14,8 @@
     "dev:demo": "vite --mode demo",
     "build:demo": "tsc -b && vite build --mode demo --outDir dist-demo",
     "preview:demo": "vite preview --outDir dist-demo",
-    "e2e:demo": "npm run build:demo && node e2e/qr-demo.e2e.cjs"
+    "e2e:demo": "npm run build:demo && node e2e/qr-demo.e2e.cjs",
+    "sql:sync": "node scripts/sync-instalar-todo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.1",

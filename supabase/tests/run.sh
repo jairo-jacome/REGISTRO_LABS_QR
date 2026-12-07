@@ -76,6 +76,9 @@ run_scenario() {
   TOTAL=$((TOTAL + total))
 }
 
+# INSTALAR_TODO.sql debe contener copia literal de migraciones y semillas
+node "$ROOT/scripts/sync-instalar-todo.mjs" --check
+
 TOTAL=0
 FAILED=0
 M="$ROOT/supabase/migrations"
@@ -83,6 +86,7 @@ run_scenario migrations \
   "$ROOT/supabase/schema.sql" \
   "$M/class_notes.sql" \
   "$M/auto_checkout.sql" \
+  "$M/subjects_level_parallel.sql" \
   "$M/qr_dynamic.sql" \
   "$M/rls_hardening.sql"
 run_scenario installer \

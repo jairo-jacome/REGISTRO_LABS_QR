@@ -55,6 +55,10 @@ export interface NewSubject {
   careerId: string
   laboratoryId: string
   schedule: ScheduleSlot[]
+  /** PAO */
+  level?: number | null
+  parallel?: string | null
+  enrolled?: number | null
 }
 
 export interface UpdateSubject {
@@ -63,6 +67,9 @@ export interface UpdateSubject {
   careerId: string
   laboratoryId: string
   schedule: ScheduleSlot[]
+  level?: number | null
+  parallel?: string | null
+  enrolled?: number | null
 }
 
 export interface NewTeacher {
@@ -111,6 +118,8 @@ export interface SessionView {
   }
   subjectId: string | null
   subjectName: string | null
+  /** Nombre + PAO + paralelo (p. ej. «Programación · PAO 2 · P1»). */
+  subjectLabel: string | null
   teacherName: string | null
   periodId: string | null
   checkInAt: string

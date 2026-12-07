@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { subjectLabel } from '@/domain/catalog'
 import { AlertCircle, Pencil, Trash2, UserSquare2, X } from 'lucide-react'
 import { useApp } from '../app/AppContext'
 import type { Teacher } from '@/domain/catalog'
@@ -211,7 +212,7 @@ export function DocentesPage() {
                             onChange={() => toggleSubject(s.id)}
                             className="accent-primary"
                           />
-                          <span className="flex-1">{s.name}</span>
+                          <span className="flex-1">{subjectLabel(s)}</span>
                           {otherTeacher && (
                             <span className="text-xs text-warning">dicta {otherTeacher}</span>
                           )}
@@ -229,7 +230,7 @@ export function DocentesPage() {
             {chosenSubjects.length > 0 && (
               <div className="rounded-lg bg-primary-soft px-4 py-2.5 text-sm text-primary">
                 <p>
-                  Materias: <strong>{chosenSubjects.map((s) => s.name).join(', ')}</strong>
+                  Materias: <strong>{chosenSubjects.map((s) => subjectLabel(s)).join(', ')}</strong>
                 </p>
                 <p className="mt-0.5">
                   Carrera{derivedCareers.length > 1 ? 's' : ''}:{' '}
@@ -282,7 +283,7 @@ export function DocentesPage() {
                       </Td>
                       <Td>
                         {ss.length > 0 ? (
-                          ss.map((s) => s.name).join(', ')
+                          ss.map((s) => subjectLabel(s)).join(', ')
                         ) : (
                           <Badge tone="warning">Sin materias</Badge>
                         )}
