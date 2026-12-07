@@ -64,6 +64,7 @@ run_scenario() {
       cat "$WORK/err.log"; echo "✗ falló al cargar $f"; exit 1; }
   done
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/qr_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
+  "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/rls_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   local total failed
   total=$("${PSQL[@]}" -d "$db" -tAc "select count(*) from tap.results")
   failed=$("${PSQL[@]}" -d "$db" -tAc "select count(*) from tap.results where not ok")
@@ -82,11 +83,15 @@ run_scenario migrations \
   "$ROOT/supabase/schema.sql" \
   "$M/class_notes.sql" \
   "$M/auto_checkout.sql" \
-  "$M/qr_dynamic.sql"
+  "$M/qr_dynamic.sql" \
+  "$M/rls_hardening.sql"
+run_scenario installer \
+  "$ROOT/supabase/INSTALAR_TODO.sql" \
+  "$ROOT/supabase/INSTALAR_TODO.sql"
 
 echo "=============================================="
 if [ "$FAILED" != "0" ]; then
   echo "✗ $FAILED de $TOTAL aserciones fallaron"
   exit 1
 fi
-echo "✓ $TOTAL aserciones SQL correctas"
+echo "✓ $TOTAL aserciones SQL correctas (2 escenarios)"

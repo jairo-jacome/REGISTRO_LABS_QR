@@ -113,9 +113,10 @@ create unique index if not exists uniq_cancelled_per_subject_date
 create index if not exists idx_class_notes_date on class_notes (date);
 
 -- ---------- Row Level Security ----------
--- Política inicial: lectura y escritura para usuarios anónimos (kiosko de
--- registro sin login). Cuando actives Supabase Auth, reemplaza estas
--- políticas por unas basadas en roles (solo el admin administra catálogos).
+-- Política inicial (HISTÓRICA): lectura y escritura para usuarios anónimos.
+-- ⚠ Es insegura: migrations/rls_hardening.sql la elimina y la reemplaza por
+-- políticas por rol. Para una instalación nueva usa INSTALAR_TODO.sql, que
+-- ya incluye el endurecimiento.
 
 alter table academic_periods enable row level security;
 alter table careers enable row level security;
