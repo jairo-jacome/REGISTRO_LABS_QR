@@ -42,7 +42,7 @@ create table if not exists laboratories (
   is_active boolean not null default true
 );
 
--- Cada asignatura: carrera + laboratorio + horario (L–V, 07:00–18:00).
+-- Cada asignatura: carrera + laboratorio + horario (L–V, 07:00–20:00).
 -- El docente se asigna al registrar el docente (queda referenciado aquí).
 -- schedule: jsonb [{"day":1,"startTime":"10:00","endTime":"13:00"}, ...]
 create table if not exists subjects (

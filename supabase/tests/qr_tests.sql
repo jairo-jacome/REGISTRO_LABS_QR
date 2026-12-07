@@ -79,6 +79,10 @@ select tap.ok(qr_class_slot_end((select schedule from subjects where id = :s1), 
               'tolerancia de 15 min antes del inicio');
 select tap.ok(qr_class_slot_end((select schedule from subjects where id = :s1), '2026-12-08 10:00:00-05') is null,
               'sin clase el martes');
+select tap.eq(qr_class_slot_end('[{"day":2,"startTime":"17:00","endTime":"19:00"}]', '2026-12-08 18:59:00-05')::text,
+              ('2026-12-08 19:00:00-05'::timestamptz)::text, 'clase de 17:00–19:00 en curso a las 18:59 (fin 19:00)');
+select tap.ok(qr_class_slot_end('[{"day":2,"startTime":"17:00","endTime":"19:00"}]', '2026-12-08 19:00:00-05') is null,
+              'a las 19:00 la clase de 17:00–19:00 ya terminó');
 
 -- ---------- 3. Apertura de sesión ----------
 select (qr_open_session_at(:s1, 30, :t0, :uid) ->> 'id') as sess \gset

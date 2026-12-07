@@ -1,13 +1,14 @@
 /**
  * Horario de práctica de una asignatura.
- * Solo de lunes (1) a viernes (5), entre 07:00 y 18:00.
+ * Solo de lunes (1) a viernes (5), entre 07:00 y 20:00 (hay clases que
+ * terminan a las 19:00).
  */
 export interface ScheduleSlot {
   /** 1 = lunes … 5 = viernes */
   day: number
-  /** 'HH:mm' (07:00 – 18:00) */
+  /** 'HH:mm' (07:00 – 20:00) */
   startTime: string
-  /** 'HH:mm' (07:00 – 18:00) */
+  /** 'HH:mm' (07:00 – 20:00) */
   endTime: string
 }
 
@@ -31,8 +32,14 @@ export const DAY_NAMES_SHORT: Record<number, string> = {
   0: 'Dom',
 }
 
-/** Horas disponibles para los selects de horario: 07:00 a 18:00. */
-export const SCHEDULE_HOURS: string[] = Array.from({ length: 12 }, (_, i) => {
+/** Ventana horaria permitida para las franjas de clase. */
+export const SCHEDULE_START = '07:00'
+export const SCHEDULE_END = '20:00'
+/** Texto para la interfaz: «07:00–20:00». */
+export const SCHEDULE_WINDOW_TEXT = `${SCHEDULE_START}–${SCHEDULE_END}`
+
+/** Horas disponibles para los selects de horario: 07:00 a 20:00. */
+export const SCHEDULE_HOURS: string[] = Array.from({ length: 14 }, (_, i) => {
   const h = i + 7
   return `${h.toString().padStart(2, '0')}:00`
 })
@@ -91,8 +98,8 @@ export function isValidSlot(slot: ScheduleSlot): boolean {
     slot.day <= 5 &&
     /^\d{2}:\d{2}$/.test(slot.startTime) &&
     /^\d{2}:\d{2}$/.test(slot.endTime) &&
-    slot.startTime >= '07:00' &&
-    slot.endTime <= '18:00' &&
+    slot.startTime >= SCHEDULE_START &&
+    slot.endTime <= SCHEDULE_END &&
     slot.startTime < slot.endTime
   )
 }

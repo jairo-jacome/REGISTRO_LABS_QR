@@ -5,6 +5,7 @@ import { subjectLabel, type Subject } from '@/domain/catalog'
 import {
   DAY_NAMES,
   SCHEDULE_HOURS,
+  SCHEDULE_WINDOW_TEXT,
   formatSchedule,
   isValidSlot,
   type ScheduleSlot,
@@ -77,7 +78,7 @@ export function AsignaturasPage() {
   function addSlot() {
     setError(null)
     if (!isValidSlot(newSlot)) {
-      setError('Horario inválido: lunes a viernes, entre 07:00 y 18:00, inicio antes del fin.')
+      setError(`Horario inválido: lunes a viernes, entre ${SCHEDULE_WINDOW_TEXT.replace('–', ' y ')}, inicio antes del fin.`)
       return
     }
     setSlots([...slots, newSlot])
@@ -103,7 +104,7 @@ export function AsignaturasPage() {
     let schedule = slots
     if (schedule.length === 0) {
       if (!isValidSlot(newSlot)) {
-        setError('Horario inválido: lunes a viernes, entre 07:00 y 18:00, inicio antes del fin.')
+        setError(`Horario inválido: lunes a viernes, entre ${SCHEDULE_WINDOW_TEXT.replace('–', ' y ')}, inicio antes del fin.`)
         return
       }
       schedule = [newSlot]
@@ -144,7 +145,7 @@ export function AsignaturasPage() {
     <div>
       <PageHeader
         title="Asignaturas"
-        subtitle="Cada asignatura se asigna a una carrera, un laboratorio y un horario (lunes a viernes, 07:00–18:00)."
+        subtitle={`Cada asignatura se asigna a una carrera, un laboratorio y un horario (lunes a viernes, ${SCHEDULE_WINDOW_TEXT}). PAO, paralelo y matriculados son opcionales.`}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">

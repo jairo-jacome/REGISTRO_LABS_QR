@@ -32,7 +32,7 @@ estudiantes sin teléfono).
 2. **Laboratorios**: los 4 de la facultad (Instrumentación y Control, Resistencia
    de Materiales, Metrología, Turbomaquinaria e Hidráulica) vienen precargados;
    se pueden agregar más y abrir/cerrar.
-3. **Asignaturas**: nombre + carrera + laboratorio + horario (L–V, 07:00–18:00).
+3. **Asignaturas**: nombre + carrera + laboratorio + horario (L–V, 07:00–20:00).
 4. **Docentes**: nombres + asignatura(s) que dicta — la carrera se asigna
    automáticamente desde la asignatura.
 
