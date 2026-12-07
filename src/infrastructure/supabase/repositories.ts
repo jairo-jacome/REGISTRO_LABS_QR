@@ -26,6 +26,7 @@ import type {
   UpdateTeacher,
   UsageRecordRepository,
 } from '@/application/ports'
+import { systemClock } from '@/application/ports'
 import type { Student } from '@/domain/student'
 import type { Laboratory } from '@/domain/laboratory'
 import type { Subject } from '@/domain/catalog'
@@ -618,6 +619,7 @@ function supabaseSessionEvents(sb: SupabaseClient): SessionEvents {
 
 export function createSupabasePorts(sb: SupabaseClient): Ports {
   return {
+    clock: systemClock,
     students: supabaseStudentRepository(sb),
     laboratories: supabaseLaboratoryRepository(sb),
     catalog: supabaseCatalogRepository(sb),

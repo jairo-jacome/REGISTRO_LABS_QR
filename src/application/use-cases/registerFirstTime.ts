@@ -17,7 +17,7 @@ export interface RegisterFirstTimeInput extends CheckInDetails {
  * registra su primer ingreso en una sola operación.
  */
 export function makeRegisterFirstTime(
-  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes'>,
+  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes' | 'clock'>,
 ) {
   return async function registerFirstTime(input: RegisterFirstTimeInput): Promise<CheckInResult> {
     const code = normalizeStudentCode(input.studentCode)

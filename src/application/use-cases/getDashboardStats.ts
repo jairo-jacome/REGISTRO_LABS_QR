@@ -14,9 +14,9 @@ export interface DashboardStats {
 /**
  * Caso de uso: estadísticas del panel principal.
  */
-export function makeGetDashboardStats(ports: Pick<Ports, 'records' | 'students'>) {
+export function makeGetDashboardStats(ports: Pick<Ports, 'records' | 'students'> & Partial<Pick<Ports, 'clock'>>) {
   return async function getDashboardStats(): Promise<DashboardStats> {
-    const startOfDay = new Date()
+    const startOfDay = ports.clock?.now() ?? new Date()
     startOfDay.setHours(0, 0, 0, 0)
 
     const [todaySessions, activeSessions, totalStudents] = await Promise.all([

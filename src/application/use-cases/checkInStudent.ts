@@ -1,5 +1,6 @@
 import type {
   CatalogRepository,
+  Clock,
   ClassNoteRepository,
   LaboratoryRepository,
   NewUsageRecord,
@@ -36,6 +37,8 @@ export interface CheckInDeps {
   catalog: CatalogRepository
   periods: PeriodRepository
   classNotes: ClassNoteRepository
+  /** Reloj inyectable (por defecto, el del sistema). */
+  clock?: Clock
 }
 
 /**
@@ -70,7 +73,7 @@ export async function checkInStudent(
   if (!subject.laboratoryId) throw new SubjectWithoutLaboratoryError(subject.name)
 
   // Solo en hora de clase (15 min de tolerancia para llegar antes)
-  const now = new Date()
+  const now = deps.clock?.now() ?? new Date()
   const slot = slotInProgress(subject.schedule, now)
   if (!slot) {
     throw new OutsideClassHoursError(subject.name, formatSchedule(subject.schedule))

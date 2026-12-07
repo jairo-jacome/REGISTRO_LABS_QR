@@ -15,7 +15,7 @@ export interface RegisterAdditionalLabInput extends CheckInDetails {
  * La única restricción es que no esté ya dentro del mismo laboratorio.
  */
 export function makeRegisterAdditionalLab(
-  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes'>,
+  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes' | 'clock'>,
 ) {
   return async function registerAdditionalLab(
     input: RegisterAdditionalLabInput,

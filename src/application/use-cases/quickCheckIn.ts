@@ -20,7 +20,7 @@ export interface CheckInResult {
  * El laboratorio y el docente se autocompletan desde la asignatura.
  */
 export function makeQuickCheckIn(
-  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes'>,
+  ports: Pick<Ports, 'students' | 'laboratories' | 'records' | 'catalog' | 'periods' | 'classNotes' | 'clock'>,
 ) {
   return async function quickCheckIn(input: QuickCheckInInput): Promise<CheckInResult> {
     const code = normalizeStudentCode(input.studentCode)

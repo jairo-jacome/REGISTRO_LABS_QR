@@ -13,14 +13,14 @@ import { slotEndAt, slotForDate } from '@/domain/schedule'
  * pg_cron en la base de datos que hace lo mismo cada 5 minutos aunque
  * nadie tenga la aplicación abierta).
  */
-export function makeCloseExpiredSessions(ports: Pick<Ports, 'records' | 'catalog'>) {
+export function makeCloseExpiredSessions(ports: Pick<Ports, 'records' | 'catalog'> & Partial<Pick<Ports, 'clock'>>) {
   return async function closeExpiredSessions(): Promise<number> {
     const [sessions, subjects] = await Promise.all([
       ports.records.listSessions({ onlyActive: true }),
       ports.catalog.listSubjects(),
     ])
 
-    const now = new Date()
+    const now = ports.clock?.now() ?? new Date()
     let closed = 0
 
     for (const session of sessions) {

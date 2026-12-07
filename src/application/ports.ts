@@ -193,8 +193,19 @@ export interface SessionEvents {
   subscribe(onChange: () => void): () => void
 }
 
+/**
+ * Puerto de reloj: permite que los casos de uso dependan del «ahora» sin
+ * llamar a `new Date()` directamente (las pruebas controlan el tiempo).
+ */
+export interface Clock {
+  now(): Date
+}
+
+export const systemClock: Clock = { now: () => new Date() }
+
 /** Conjunto completo de puertos que necesita la aplicación. */
 export interface Ports {
+  clock: Clock
   students: StudentRepository
   laboratories: LaboratoryRepository
   catalog: CatalogRepository

@@ -17,6 +17,8 @@ export const DAY_NAMES: Record<number, string> = {
   3: 'Miércoles',
   4: 'Jueves',
   5: 'Viernes',
+  6: 'Sábado',
+  0: 'Domingo',
 }
 
 export const DAY_NAMES_SHORT: Record<number, string> = {
@@ -25,6 +27,8 @@ export const DAY_NAMES_SHORT: Record<number, string> = {
   3: 'Mié',
   4: 'Jue',
   5: 'Vie',
+  6: 'Sáb',
+  0: 'Dom',
 }
 
 /** Horas disponibles para los selects de horario: 07:00 a 18:00. */
