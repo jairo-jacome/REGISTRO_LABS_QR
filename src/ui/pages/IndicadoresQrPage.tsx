@@ -181,7 +181,7 @@ export function IndicadoresQrPage() {
                     <tr key={s.sessionId} data-coverage={s.coveragePercent ?? ''}>
                       <Td className="whitespace-nowrap">{formatDateTime(s.openedAt)}</Td>
                       <Td>{s.subjectLabel}</Td>
-                      <Td className="font-mono text-xs">{labName(s.laboratoryId)}</Td>
+                      <Td className="font-mono text-xs whitespace-nowrap">{labName(s.laboratoryId)}</Td>
                       <Td className="text-right">
                         {s.registered} / {s.enrolled ?? <span className="text-ink-faint">—</span>}
                       </Td>

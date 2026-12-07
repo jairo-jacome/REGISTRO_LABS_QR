@@ -46,6 +46,7 @@ export function AsignaturasPage() {
 
   const careerName = (id: string | null) => (careers ?? []).find((c) => c.id === id)?.name ?? '—'
   const labName = (id: string | null) => (labs ?? []).find((l) => l.id === id)?.name ?? '—'
+  const labCode = (id: string | null) => (labs ?? []).find((l) => l.id === id)?.code ?? '—'
   const teacherName = (id: string | null) =>
     (teachers ?? []).find((t) => t.id === id)?.fullName ?? 'Sin asignar'
 
@@ -305,8 +306,7 @@ export function AsignaturasPage() {
               <thead>
                 <tr>
                   <Th>Asignatura</Th>
-                  <Th>PAO</Th>
-                  <Th>Paralelo</Th>
+                  <Th>PAO · Par.</Th>
                   <Th className="text-right">Matric.</Th>
                   <Th>Carrera</Th>
                   <Th>Laboratorio</Th>
@@ -319,13 +319,19 @@ export function AsignaturasPage() {
                 {subjects.map((s) => (
                   <tr key={s.id} className="hover:bg-canvas/60">
                     <Td className="font-medium">{s.name}</Td>
-                    <Td>{s.level ?? <span className="text-ink-faint">—</span>}</Td>
-                    <Td>{s.parallel ?? <span className="text-ink-faint">—</span>}</Td>
+                    <Td className="whitespace-nowrap">
+                      {s.level ?? <span className="text-ink-faint">—</span>} ·{' '}
+                      {s.parallel ? `P${s.parallel}` : <span className="text-ink-faint">—</span>}
+                    </Td>
                     <Td className="text-right">{s.enrolled ?? <span className="text-ink-faint">—</span>}</Td>
                     <Td>{careerName(s.careerId)}</Td>
-                    <Td>{labName(s.laboratoryId)}</Td>
+                    <Td className="font-mono text-xs whitespace-nowrap">
+                      <abbr title={labName(s.laboratoryId)} className="no-underline">
+                        {labCode(s.laboratoryId)}
+                      </abbr>
+                    </Td>
                     <Td className={s.teacherId ? '' : 'text-ink-faint'}>{teacherName(s.teacherId)}</Td>
-                    <Td className="text-xs text-ink-soft">{formatSchedule(s.schedule)}</Td>
+                    <Td className="min-w-56 text-xs text-ink-soft">{formatSchedule(s.schedule)}</Td>
                     <Td className="text-right">
                       <div className="flex justify-end gap-1.5">
                         <Button

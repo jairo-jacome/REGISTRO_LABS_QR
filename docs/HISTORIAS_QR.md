@@ -106,3 +106,51 @@ verificables. Entre corchetes, cómo se verificó.
 - CA1: `npm run e2e:demo` recorre login, apertura de sesión, registro, contador, replay, token alterado, primer registro, token expirado, monitor, indicadores y cierre.
 - CA2: capturas en `docs/capturas/` (deviceScaleFactor 2; formulario en «Pixel 7»).
 - CA3: README con flujo, diseño del token, modelo de amenazas honesto y puesta en marcha; `docs/VERIFICACION.md` con comandos y resultados.
+
+---
+
+# Segunda iteración: catálogo real de laboratorios de cómputo
+
+## HU-12 · PAO, paralelo y matriculados en las asignaturas
+**Como** técnico **quiero** distinguir asignaturas con el mismo nombre
+**para** no abrir la sesión QR ni reportar la clase equivocada.
+
+- CA1: `subjects` gana `level` (PAO, ≥ 1), `parallel` y `enrolled` (≥ 0), todos opcionales; migración idempotente, `schema.sql` e `INSTALAR_TODO.sql`. [seed_tests/qr_tests: checks y nulls]
+- CA2: en registro asistido, selector y pantalla del QR, monitor, consulta/exportaciones, calendario, docentes y confirmación del teléfono la asignatura se muestra como «Nombre · PAO n · Pm»; sin PAO o paralelo se omite esa parte. [tests/domain/catalog.test.ts, e2e]
+- CA3: el formulario de Asignaturas permite editar PAO, paralelo y matriculados.
+
+## HU-13 · Ventana horaria 07:00–20:00
+**Como** administrador **quiero** registrar clases que terminan a las 19:00
+**para** que el catálogo real quepa en el sistema.
+
+- CA1: selectores de 07:00 a 20:00; `isValidSlot` acepta hasta 20:00 y rechaza antes de 07:00 o después de 20:00. [tests/domain/schedule.test.ts]
+- CA2: una clase de 17:00–19:00 admite registro a las 18:30 y el cierre automático usa las 19:00 (TS y SQL).
+
+## HU-14 · Semilla del catálogo de cómputo
+**Como** institución **quiero** que una instalación nueva tenga los laboratorios, docentes y asignaturas reales
+**para** empezar a usar el sistema sin cargar datos a mano.
+
+- CA1: 6 laboratorios LC-*, sin los 4 antiguos; capacidad 45 marcada como provisional.
+- CA2: 4 carreras, 17 docentes (2 sin asignatura), 28 asignaturas con PAO, paralelo, matriculados y horario; carrera = carrera supuesta del laboratorio (comentado).
+- CA3: «Ingeniería de la Fiabilidad» solo en LC-IND2 (comentado como pendiente de confirmar); asignaturas sin horario con horario vacío.
+- CA4: ninguna pareja de asignaturas se solapa en el mismo laboratorio.
+- CA5: período activo «Septiembre 2026 - Febrero 2027».
+- CA6: re-ejecutar la semilla no duplica filas ni sobrescribe ediciones. [supabase/tests/seed_tests.sql]
+
+## HU-15 · Registrados / matriculados y cobertura
+**Como** docente **quiero** ver cuántos de mis matriculados se registraron
+**para** medir la asistencia de la clase.
+
+- CA1: la pantalla del QR muestra «registrados / matriculados» cuando se conocen los matriculados. [e2e: «/ 27»]
+- CA2: Indicadores QR muestra por sesión registrados ÷ matriculados en %; la regla de capacidad no cambia. [e2e: 2/27 = 7,4 %]
+
+## HU-16 · Modo demo con el catálogo de cómputo
+**Como** tesista **quiero** que la demo use los laboratorios y asignaturas reales sin exponer nombres de docentes.
+
+- CA1: mismos 6 laboratorios y 28 asignaturas (nombre, PAO, paralelo, matriculados, horario). [tests/application/demoMode.test.ts]
+- CA2: docentes ficticios; ningún nombre real del catálogo en el bundle demo.
+- CA3: en cada laboratorio una clase está en curso a cualquier hora.
+
+## HU-17 · Verificación y documentación del catálogo
+- CA1: build, lint, check:arch, Vitest, pruebas SQL y e2e en verde; capturas regeneradas y revisadas.
+- CA2: README (laboratorios, horario, semilla, cómo editar la capacidad), este backlog y `docs/VERIFICACION.md` actualizados.

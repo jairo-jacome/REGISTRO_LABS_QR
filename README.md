@@ -28,13 +28,61 @@ estudiantes sin teléfono).
 ## Flujo de administración (el orden importa)
 
 1. **Período académico**: crear (nombre + desde/hasta) y **activar**. Sin período
-   activo no se permiten registros.
-2. **Laboratorios**: los 4 de la facultad (Instrumentación y Control, Resistencia
-   de Materiales, Metrología, Turbomaquinaria e Hidráulica) vienen precargados;
-   se pueden agregar más y abrir/cerrar.
-3. **Asignaturas**: nombre + carrera + laboratorio + horario (L–V, 07:00–20:00).
+   activo no se permiten registros. La semilla crea «Septiembre 2026 - Febrero
+   2027» (2026-09-01 a 2027-02-28) activo si no hay otro activo.
+2. **Laboratorios**: vienen precargados los **6 laboratorios de cómputo**
+   (ver «Catálogo precargado»); se pueden agregar más, editar la capacidad y
+   abrir/cerrar.
+3. **Asignaturas**: nombre + carrera + laboratorio + horario (L–V,
+   **07:00–20:00**) y, opcionalmente, **PAO**, **paralelo** y **matriculados**.
+   Como varias asignaturas comparten nombre, la aplicación las muestra siempre
+   como «Nombre · PAO n · Pm» (p. ej. «Fundamentos de Programación · PAO 1 ·
+   P1»); si falta el PAO o el paralelo, se omite esa parte.
 4. **Docentes**: nombres + asignatura(s) que dicta — la carrera se asigna
    automáticamente desde la asignatura.
+
+## Catálogo precargado (laboratorios de cómputo)
+
+[`supabase/seeds/catalogo_computo.sql`](supabase/seeds/catalogo_computo.sql)
+(incluida en `INSTALAR_TODO.sql`) siembra el catálogo transcrito del Excel del
+usuario ([`catalogo_computo.json`](supabase/seeds/catalogo_computo.json)):
+
+| Código | Laboratorio | Carrera supuesta | Asignaturas |
+|---|---|---|---|
+| LC-MI | Laboratorio de Cómputo de Mantenimiento Industrial | Mantenimiento Industrial | 5 |
+| LC-IND1 | Laboratorio de Cómputo de Industrial 1 | Industrial | 1 |
+| LC-IND2 | Laboratorio de Cómputo de Industrial 2 | Industrial | 2 |
+| LC-MEC1 | Laboratorio de Cómputo de Mecánica 1 | Mecánica | 7 |
+| LC-MEC2 | Laboratorio de Cómputo de Mecánica 2 | Mecánica | 8 |
+| LC-AUT | Laboratorio de Cómputo de Automotriz | Automotriz | 5 |
+
+28 asignaturas, 17 docentes (2 sin asignatura), 656 matriculados en total. Los
+4 laboratorios antiguos (LAB-IC, LAB-RM, LAB-MET, LAB-TH) ya no se siembran.
+La semilla es idempotente: re-ejecutarla no duplica filas ni pisa lo editado
+desde la aplicación.
+
+Supuestos pendientes de confirmar:
+
+- **Capacidad** de cada laboratorio: **45, provisional**. Para cambiarla:
+  *Administración → Laboratorios → editar*, o en el SQL Editor
+  `update laboratories set capacity = 40 where code = 'LC-MEC2';`. La regla de
+  cupo del registro usa este valor.
+- **Carrera** de cada asignatura = la carrera supuesta de su laboratorio (el
+  Excel no la indica).
+- **«Ingeniería de la Fiabilidad»** aparece dos veces (LC-MI y LC-IND2, mismo
+  docente, horario y 20 estudiantes) y en LC-MI choca con «Dibujo Asistido por
+  Computadora»: se sembró **solo en LC-IND2**.
+- «Vibraciones Mecánicas», «Metodología de la Investigación» y «Estructuras
+  Metálicas» no tienen horario: se siembran con horario vacío y no pueden abrir
+  sesión QR hasta asignarles uno. «Mecanismos» tenía una franja «lunes 07H00»
+  sin hora de fin que no se cargó; «Diseño Automotriz P2» tenía «15H00 a
+  178H00» y se tomó 17:00.
+- La ventana de horario se amplió a **07:00–20:00** porque «Programación · PAO
+  2 · P1» termina a las 19:00.
+
+Para modificar el catálogo: edita el JSON y ejecuta `npm run sql:catalogo`
+(regenera la semilla, el catálogo del modo demo con docentes ficticios y
+`INSTALAR_TODO.sql`).
 
 ## Consulta y reportes
 
@@ -186,7 +234,8 @@ pocos segundos y que solo existe en la pantalla del laboratorio.
    o, como máximo, al terminar la franja de clase.
 2. La pantalla del laboratorio muestra un QR con la URL
    `https://<app>/r?t=<token>`, una cuenta regresiva hasta la próxima
-   rotación y el número de registrados.
+   rotación y «registrados / matriculados» (si la asignatura informa sus
+   matriculados).
 3. El estudiante escanea, escribe su código (la primera vez también nombres,
    apellidos y carrera) y envía.
 4. El servidor (`qr_check_in`) valida firma, sesión y ventana de tiempo,
@@ -247,7 +296,8 @@ estudiante con Supabase Auth, verificación visual del docente o conteo
 contra el aforo). Los **Indicadores QR** (`/admin/indicadores-qr`) permiten
 medir la efectividad: sesiones abiertas, intentos, % válidos, % rechazados
 por causa (expirado, duplicado, inválido…), mediana de la edad del token al
-escanear y rotación usada.
+escanear, rotación usada y **cobertura de asistencia por sesión** (registrados
+con QR ÷ matriculados).
 
 ### Seguridad (RLS) tras esta versión
 
@@ -266,8 +316,10 @@ escanear y rotación usada.
 2. **SQL Editor → New query →** pega y ejecuta
    [`supabase/INSTALAR_TODO.sql`](supabase/INSTALAR_TODO.sql). Es idempotente
    (se puede re-ejecutar) y equivale a `schema.sql` + `migrations/class_notes.sql`
-   + `migrations/auto_checkout.sql` + `migrations/qr_dynamic.sql` +
-   `migrations/rls_hardening.sql`. Requiere las extensiones `pgcrypto` (viene
+   + `migrations/auto_checkout.sql` + `migrations/subjects_level_parallel.sql` +
+   `migrations/qr_dynamic.sql` + `migrations/rls_hardening.sql` +
+   `seeds/catalogo_computo.sql` (copias literales; `npm run sql:sync` las
+   mantiene al día). Revisa luego la capacidad provisional de los laboratorios. Requiere las extensiones `pgcrypto` (viene
    activada en Supabase) y `pg_cron` (actívala en *Database → Extensions* si
    el script falla en esa línea).
 3. **Usuario administrador:** *Authentication → Users → Add user* (correo +
@@ -282,8 +334,10 @@ escanear y rotación usada.
    teléfono abre la URL del QR).
 6. **Modo demo (sin Supabase):** `npm run dev:demo` o `npm run build:demo`
    (`VITE_DEMO_MODE=true`). Usa adaptadores en memoria persistidos en el
-   `localStorage` del navegador, con un catálogo ficticio cuyas asignaturas
-   tienen clase a cualquier hora. Login: `admin@demo.local` / `demo1234`. Dos
+   `localStorage` del navegador, con los mismos 6 laboratorios y 28
+   asignaturas del catálogo (PAO, paralelos, matriculados y horarios reales)
+   pero **docentes y estudiantes ficticios**; en cada laboratorio la primera
+   asignatura con horario tiene clase a cualquier hora (truco de demo). Login: `admin@demo.local` / `demo1234`. Dos
    pestañas del mismo navegador comparten los datos (pantalla del QR + página
    de escaneo); un teléfono real **no** comparte datos con el modo demo. Usa
    `localhost` o https (Web Crypto no está disponible en http por IP).
