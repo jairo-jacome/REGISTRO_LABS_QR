@@ -1,0 +1,34 @@
+name: Mantener Supabase activo
+
+# Supabase (plan gratuito) pausa un proyecto tras ~7 días sin actividad.
+# Este workflow hace una consulta mínima a la base cada 3 días para que
+# nunca se quede en stand-by. Corre en los servidores de GitHub: no
+# necesita que tu computadora esté encendida.
+
+on:
+  schedule:
+    # Minuto 0, hora 14 UTC (09:00 en Ecuador), cada 3 días.
+    - cron: '0 14 */3 * *'
+  # Permite ejecutarlo a mano desde la pestaña Actions cuando quieras.
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar la API de Supabase
+        run: |
+          echo "Haciendo ping a Supabase para mantener el proyecto activo…"
+          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL}/rest/v1/laboratories?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "Respuesta HTTP: $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase respondió $code (se esperaba 200)."
+            exit 1
+          fi
+          echo "OK — la base sigue activa."
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}

@@ -1,0 +1,57 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { isConfigured } from './infrastructure/container'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { SetupScreen } from './ui/SetupScreen'
+import { StudentLayout } from './ui/layout/StudentLayout'
+import { AppLayout } from './ui/layout/AppLayout'
+import { LoginPage } from './ui/auth/LoginPage'
+import { RequireAuth } from './ui/auth/RequireAuth'
+import { RegistroPage } from './ui/pages/RegistroPage'
+import { DashboardPage } from './ui/pages/DashboardPage'
+import { MonitorPage } from './ui/pages/MonitorPage'
+import { CalendarioPage } from './ui/pages/CalendarioPage'
+import { ConsultaPage } from './ui/pages/ConsultaPage'
+import { EstudiantesPage } from './ui/pages/EstudiantesPage'
+import { LaboratoriosPage } from './ui/pages/LaboratoriosPage'
+import { PeriodosPage } from './ui/pages/PeriodosPage'
+import { AsignaturasPage } from './ui/pages/AsignaturasPage'
+import { DocentesPage } from './ui/pages/DocentesPage'
+
+export default function App() {
+  if (!isConfigured) {
+    return <SetupScreen />
+  }
+
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+      <Routes>
+        {/* Vista estudiante: solo registro */}
+        <Route element={<StudentLayout />}>
+          <Route index element={<RegistroPage />} />
+        </Route>
+
+        {/* Login del administrador */}
+        <Route path="login" element={<LoginPage />} />
+
+        {/* Vista administrador (protegida) */}
+        <Route element={<RequireAuth />}>
+          <Route path="admin" element={<AppLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="monitor" element={<MonitorPage />} />
+          <Route path="calendario" element={<CalendarioPage />} />
+            <Route path="consulta" element={<ConsultaPage />} />
+            <Route path="estudiantes" element={<EstudiantesPage />} />
+            <Route path="laboratorios" element={<LaboratoriosPage />} />
+            <Route path="periodos" element={<PeriodosPage />} />
+            <Route path="asignaturas" element={<AsignaturasPage />} />
+            <Route path="docentes" element={<DocentesPage />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
+  )
+}
