@@ -266,6 +266,22 @@ describe('indicadores QR', () => {
     expect(stats.percent).toMatchObject({ valid: 25, duplicate: 25, invalid: 25, expired: 25 })
     expect(stats.medianTokenAgeValid).toBe(10)
     expect(stats.rotationSeconds).toEqual({ values: [30], average: 30 })
+    // Cobertura por sesión: 1 registrado de 27 matriculados (Metrología · PAO 1 · P1)
+    expect(stats.sessions).toHaveLength(1)
+    expect(stats.sessions[0]).toMatchObject({
+      subjectLabel: 'Metrología · PAO 1 · P1',
+      registered: 1,
+      enrolled: 27,
+      coveragePercent: 3.7,
+    })
+  })
+
+  it('cobertura nula si la asignatura no informa matriculados', async () => {
+    const ctx = setup()
+    const { token } = await openSessionWithToken(ctx, IDS.subjectSmall)
+    await ctx.app.scanCheckIn({ token, studentCode: '8677' })
+    const stats = await ctx.app.getQrStats({ from: '2026-12-01T00:00:00Z', to: '2026-12-31T00:00:00Z' })
+    expect(stats.sessions[0]).toMatchObject({ registered: 1, enrolled: null, coveragePercent: null })
   })
 
   it('los indicadores requieren autenticación', async () => {

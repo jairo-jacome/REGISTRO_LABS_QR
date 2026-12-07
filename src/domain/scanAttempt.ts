@@ -152,3 +152,24 @@ export function computeQrIndicators(
     },
   }
 }
+
+// ---------- Cobertura de asistencia por sesión ----------
+
+/**
+ * Cobertura = registrados ÷ matriculados (porcentaje, un decimal). null si
+ * no se conocen los matriculados (o son 0). Puede superar 100 % si se
+ * registran estudiantes no matriculados (dato para revisar, no un error).
+ */
+export function attendanceCoverage(registered: number, enrolled: number | null): number | null {
+  if (enrolled === null || enrolled <= 0) return null
+  return round1((registered / enrolled) * 100)
+}
+
+/** Registrados por sesión QR = escaneos válidos (cada uno inserta un registro). */
+export function validScansBySession(attempts: ScanAttempt[]): Map<string, number> {
+  const map = new Map<string, number>()
+  for (const a of attempts) {
+    if (a.result === 'valid' && a.sessionId) map.set(a.sessionId, (map.get(a.sessionId) ?? 0) + 1)
+  }
+  return map
+}

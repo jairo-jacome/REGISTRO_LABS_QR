@@ -7,7 +7,9 @@ import {
   qrSessionStatus,
 } from '@/domain/qrSession'
 import {
+  attendanceCoverage,
   computeQrIndicators,
+  validScansBySession,
   isScanResult,
   median,
   needsRegistration,
@@ -94,6 +96,17 @@ describe('intentos de escaneo e indicadores', () => {
     expect(ind.medianTokenAgeValid).toBe(10)
     expect(ind.medianTokenAgeAll).toBe(10)
     expect(ind.rotationSeconds).toEqual({ values: [10, 30], average: 20 })
+  })
+
+  it('cobertura de asistencia = registrados ÷ matriculados', () => {
+    expect(attendanceCoverage(20, 27)).toBe(74.1)
+    expect(attendanceCoverage(0, 27)).toBe(0)
+    expect(attendanceCoverage(30, 27)).toBe(111.1)
+    expect(attendanceCoverage(5, null)).toBeNull()
+    expect(attendanceCoverage(5, 0)).toBeNull()
+    const map = validScansBySession([attempt('valid', 1), attempt('valid', 2), attempt('expired', 3), { ...attempt('valid', 1), sessionId: null }])
+    expect(map.get('s')).toBe(2)
+    expect(map.size).toBe(1)
   })
 
   it('rango vacío', () => {

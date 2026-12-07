@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BarChart3, Clock3, QrCode, RotateCw, ScanLine, ShieldCheck } from 'lucide-react'
+import { BarChart3, Clock3, QrCode, RotateCw, ScanLine, ShieldCheck, Users } from 'lucide-react'
 import { SCAN_RESULTS, type ScanResult } from '@/domain/scanAttempt'
 import { addDays, toIsoDate } from '@/domain/week'
 import { useApp } from '../app/AppContext'
@@ -68,6 +68,8 @@ export function IndicadoresQrPage() {
   const { data: stats, loading, error } = useLiveQuery(() => app.getQrStats(range), [range.from, range.to], {
     live: true,
   })
+  const { data: labs } = useLiveQuery(() => app.listLaboratories(), [])
+  const labName = (id: string) => labs?.find((l) => l.id === id)?.code ?? '—'
   const { data: attempts } = useLiveQuery(() => app.listScanAttempts(range), [range.from, range.to], {
     live: true,
   })
@@ -151,6 +153,59 @@ export function IndicadoresQrPage() {
               </p>
             </Card>
           </div>
+
+          <Card className="mt-6">
+            <h2 className="flex items-center gap-2 px-6 pt-6 pb-1 text-sm font-semibold text-ink">
+              <Users className="size-4 text-primary" />
+              Cobertura de asistencia por sesión
+            </h2>
+            <p className="px-6 pb-2 text-xs text-ink-faint">
+              Registrados con QR ÷ matriculados de la asignatura. La capacidad del laboratorio se
+              sigue controlando aparte.
+            </p>
+            {stats.sessions.length === 0 ? (
+              <EmptyState message="Sin sesiones QR en este rango." />
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Apertura</Th>
+                    <Th>Asignatura</Th>
+                    <Th>Lab.</Th>
+                    <Th className="text-right">Registrados / matriculados</Th>
+                    <Th className="w-48">Cobertura</Th>
+                  </tr>
+                </thead>
+                <tbody data-testid="qr-coverage">
+                  {stats.sessions.map((s) => (
+                    <tr key={s.sessionId} data-coverage={s.coveragePercent ?? ''}>
+                      <Td className="whitespace-nowrap">{formatDateTime(s.openedAt)}</Td>
+                      <Td>{s.subjectLabel}</Td>
+                      <Td className="font-mono text-xs">{labName(s.laboratoryId)}</Td>
+                      <Td className="text-right">
+                        {s.registered} / {s.enrolled ?? <span className="text-ink-faint">—</span>}
+                      </Td>
+                      <Td>
+                        {s.coveragePercent === null ? (
+                          <span className="text-xs text-ink-faint">sin matriculados</span>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-canvas">
+                              <div
+                                className="h-full rounded-full bg-success"
+                                style={{ width: `${Math.min(100, s.coveragePercent)}%` }}
+                              />
+                            </div>
+                            <span className="w-12 text-right text-xs font-semibold">{s.coveragePercent}%</span>
+                          </div>
+                        )}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Card>
 
           <Card className="mt-6">
             <h2 className="px-6 pt-6 pb-2 text-sm font-semibold text-ink">Últimos intentos</h2>

@@ -200,6 +200,7 @@ export function QrPage() {
               key={selected.id}
               session={selected}
               subjectName={subjectName(selected.subjectId)}
+              enrolled={subjects.find((x) => x.id === selected.subjectId)?.enrolled ?? null}
               labName={labName(selected.laboratoryId)}
               onEnded={() => void reloadSessions()}
             />
@@ -222,10 +223,13 @@ function QrDisplayCard({
   session,
   subjectName,
   labName,
+  enrolled,
   onEnded,
 }: {
   session: QrSession
   subjectName: string
+  /** Matriculados en la asignatura (null si no se conoce). */
+  enrolled: number | null
   labName: string
   onEnded: () => void
 }) {
@@ -372,7 +376,16 @@ function QrDisplayCard({
         <span className="text-2xl font-bold" data-testid="qr-registered">
           {display?.registeredCount ?? 0}
         </span>
-        <span className="text-sm font-medium">registrados en esta sesión</span>
+        {enrolled !== null ? (
+          <>
+            <span className="text-2xl font-bold" data-testid="qr-enrolled">
+              / {enrolled}
+            </span>
+            <span className="text-sm font-medium">registrados / matriculados</span>
+          </>
+        ) : (
+          <span className="text-sm font-medium">registrados en esta sesión</span>
+        )}
       </div>
       <p className="mt-3 text-xs text-ink-faint">
         Válido hasta el fin de la clase ({formatTime(session.closesAt)}). Abre {window.location.host}/r con la
