@@ -137,7 +137,64 @@ on conflict (id) do nothing;
   return out.join('')
 }
 
+/**
+ * Nombres FICTICIOS para el modo demo: el bundle demo puede publicarse, así
+ * que no lleva los nombres reales de los docentes.
+ */
+const FICTITIOUS_TEACHERS = [
+  'Ing. Andrea Cárdenas', 'Ing. Bruno Salinas', 'Ing. Carla Montalvo', 'Ing. Darío Villacís',
+  'Ing. Elena Proaño', 'Ing. Fabián Ordóñez', 'Ing. Gloria Tapia', 'Ing. Hugo Arcos',
+  'Ing. Inés Paredes', 'Ing. Julio Bermeo', 'Ing. Karina Espín', 'Ing. Luis Montero',
+  'Ing. Mónica Rosero', 'Ing. Néstor Zambrano', 'Ing. Olga Chicaiza', 'Ing. Pablo Recalde',
+  'Ing. Rocío Andino', 'Ing. Sergio Quishpe',
+]
+
+function buildDemoTs() {
+  const teachers = seededTeachers()
+  if (teachers.length > FICTITIOUS_TEACHERS.length) throw new Error('Faltan nombres ficticios')
+  const fake = (real) => `${FICTITIOUS_TEACHERS[teachers.indexOf(real)]} (demo)`
+  const labs = catalog.laboratorios.map((l) => ({ code: l.codigo, name: l.nombre, career: l.carrera_supuesta }))
+  const subjects = seededSubjects().map((s) => ({
+    lab: s.lab,
+    name: s.materia,
+    level: s.pao ?? null,
+    parallel: s.paralelo ?? null,
+    enrolled: s.matriculados,
+    teacher: fake(s.docente),
+    schedule: s.horario,
+  }))
+  const extraTeachers = catalog.docentes_sin_materia.map((t) => fake(t.docente))
+  return `/**
+ * GENERADO por scripts/gen-catalogo.mjs desde supabase/seeds/catalogo_computo.json.
+ * No editar a mano. Mismos laboratorios, asignaturas, PAO, paralelos,
+ * matriculados y horarios que la semilla real, pero con nombres de docentes
+ * FICTICIOS (el bundle del modo demo puede ser público).
+ */
+import type { ScheduleSlot } from '@/domain/schedule'
+
+export interface DemoCatalogSubject {
+  lab: string
+  name: string
+  level: number | null
+  parallel: string | null
+  enrolled: number
+  teacher: string
+  schedule: ScheduleSlot[]
+}
+
+export const DEMO_CAPACITY = ${catalog.capacidad_provisional}
+
+export const DEMO_LABS: { code: string; name: string; career: string }[] = ${JSON.stringify(labs, null, 2)}
+
+export const DEMO_SUBJECTS: DemoCatalogSubject[] = ${JSON.stringify(subjects, null, 2)}
+
+/** Docentes sin asignatura (ficticios). */
+export const DEMO_EXTRA_TEACHERS: string[] = ${JSON.stringify(extraTeachers)}
+`
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  writeFileSync(path.join(root, 'src', 'infrastructure', 'memory', 'demoCatalog.ts'), buildDemoTs())
   const sql = buildSql()
   writeFileSync(path.join(seedsDir, 'catalogo_computo.sql'), sql)
   console.log(

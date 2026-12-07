@@ -101,13 +101,18 @@ async function scan(page, token, code, extra) {
     await page.goto(`${BASE}/admin/qr`)
     await page.waitForSelector('select[name=subject] option:nth-child(2)', { state: 'attached' })
     const subjectValue = await page.$eval('select[name=subject]', (sel) =>
-      [...sel.options].find((o) => o.textContent.startsWith('Metrología Dimensional'))?.value,
+      [...sel.options].find((o) =>
+        o.textContent.startsWith('Fundamentos de Programación · PAO 1 · P1 · Laboratorio de Cómputo de Mantenimiento Industrial'),
+      )?.value,
     )
     await page.selectOption('select[name=subject]', subjectValue)
     await page.fill('input[name=rotation]', '10')
     await page.click('form button[type=submit]')
     const token1 = await readToken(page)
+    check('el selector distingue asignaturas homónimas por PAO, paralelo y laboratorio', Boolean(subjectValue))
     check('sesión QR abierta y token emitido', /^v1\.[0-9a-f-]{36}\.\d+\.[0-9a-f]{16}$/.test(token1), token1)
+    const enrolledText = (await page.textContent('[data-testid=qr-enrolled]'))?.replace(/\s+/g, ' ').trim()
+    check('la pantalla muestra registrados / matriculados (27)', enrolledText === '/ 27', enrolledText)
     await page.waitForTimeout(600)
     await page.screenshot({ path: path.join(SHOTS, '02-qr-laboratorio.png') })
 
@@ -127,6 +132,7 @@ async function scan(page, token, code, extra) {
 
     let r = await scan(scanPage, await readToken(page), '8677')
     check('estudiante existente se registra con un token vigente', r.result === 'valid', r.text.trim().slice(0, 60))
+    check('la confirmación muestra la asignatura con PAO y paralelo', r.text.includes('Fundamentos de Programación · PAO 1 · P1'))
     await scanPage.screenshot({ path: path.join(SHOTS, '04-registro-exitoso.png') })
 
     await page.waitForFunction(() => document.querySelector('[data-testid=qr-registered]')?.textContent === '1', null, { timeout: 8000 })
@@ -166,6 +172,8 @@ async function scan(page, token, code, extra) {
     const attempts = await monitor.textContent('[data-testid=kpi-attempts]')
     const valid = await monitor.textContent('[data-testid=kpi-valid]')
     const sessions = await monitor.textContent('[data-testid=kpi-sessions]')
+    const coverage = await monitor.getAttribute('[data-testid=qr-coverage] tr', 'data-coverage')
+    check('cobertura por sesión = 2 / 27 = 7,4 %', coverage === '7.4', coverage)
     check('indicadores: 1 sesión, 5 intentos, 40% válidos', sessions === '1' && attempts === '5' && valid === '40%', `sesiones=${sessions} intentos=${attempts} válidos=${valid}`)
     await monitor.screenshot({ path: path.join(SHOTS, '05-indicadores.png'), fullPage: true })
 
