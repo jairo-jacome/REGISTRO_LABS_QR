@@ -16,6 +16,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Modo demo: no contiene secretos (solo VITE_DEMO_MODE=true)
+!.env.demo
 
 # Editor directories and files
 .vscode/*
@@ -28,3 +30,4 @@ dist-ssr
 *.sln
 *.sw?
 coverage
+dist-demo

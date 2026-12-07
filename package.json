@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check:arch": "node scripts/check-arch.mjs"
+    "check:arch": "node scripts/check-arch.mjs",
+    "dev:demo": "vite --mode demo",
+    "build:demo": "tsc -b && vite build --mode demo --outDir dist-demo",
+    "preview:demo": "vite preview --outDir dist-demo"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.1",
