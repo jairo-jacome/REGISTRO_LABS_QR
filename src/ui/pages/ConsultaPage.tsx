@@ -56,7 +56,7 @@ export function ConsultaPage() {
   const [teacherId, setTeacherId] = useState('')
   const [subjectId, setSubjectId] = useState('')
   const [date, setDate] = useState(todayISO())
-  const [technician, setTechnician] = useState('Ing. Félix Ruiz M.')
+  const [technician, setTechnician] = useState('Ing. Jairo Jácome T.')
 
   const { data: periods } = useLiveQuery(() => app.listPeriods(), [])
   const { data: teachers } = useLiveQuery(() => app.listTeachers(), [])
