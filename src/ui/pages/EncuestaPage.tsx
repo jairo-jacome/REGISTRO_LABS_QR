@@ -108,7 +108,7 @@ export function EncuestaPage() {
   }
 
   // ---------- Encuesta cerrada ----------
-  if (!open || result?.status === 'closed') {
+  if (result?.status === 'closed') {
     return (
       <Card className="mx-auto max-w-md p-8 text-center">
         <div data-testid="csuq-closed">
@@ -165,6 +165,26 @@ export function EncuestaPage() {
         <p className="text-sm leading-relaxed text-ink" data-testid="csuq-consent-text">
           {CONSENT_TEXT}
         </p>
+        <div className="mt-5">
+          <Field label="Ingrese su código de estudiante" required hint="El mismo código con el que registra su ingreso al laboratorio.">
+            <Input
+              name="studentCodeStart"
+              value={studentCode}
+              onChange={(e) => setStudentCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Ej. 8677"
+              inputMode="numeric"
+              autoComplete="off"
+              className="h-12 text-lg"
+              data-testid="csuq-code-start"
+            />
+          </Field>
+        </div>
+        {!open && (
+          <div className="mt-4 flex items-start gap-2 rounded-lg bg-canvas px-4 py-3 text-sm text-ink" data-testid="csuq-closed" role="status">
+            <Lock className="mt-0.5 size-4 shrink-0 text-ink-faint" />
+            <span>{CSUQ_CLOSED_MESSAGE}{statusError ? ` ${statusError}` : ''}</span>
+          </div>
+        )}
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-canvas p-4">
           <input
             type="checkbox"
@@ -178,7 +198,7 @@ export function EncuestaPage() {
         <Button
           type="button"
           className="mt-5 h-12 w-full text-base"
-          disabled={!consent}
+          disabled={!consent || !open || !/^[0-9]{4,6}$/.test(studentCode)}
           onClick={() => setStarted(true)}
           data-testid="csuq-start"
         >

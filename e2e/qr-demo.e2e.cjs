@@ -69,8 +69,8 @@ async function scan(page, token, code, extra) {
 async function answerSurvey(page, code, { shot } = {}) {
   await page.goto(`${BASE}/encuesta`)
   await page.check('input[name=consent]')
+  await page.fill('[data-testid=csuq-code-start]', code)
   await page.click('[data-testid=csuq-start]')
-  await page.fill('input[name=studentCode]', code)
   await page.selectOption('select[name=laboratoryId]', { index: 1 })
   for (let i = 1; i <= 16; i++) {
     const value = i === 15 ? 'na' : String(((i * 3) % 4) + 1)
