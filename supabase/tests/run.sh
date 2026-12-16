@@ -13,7 +13,7 @@
 # Ejecuta dos escenarios, cada uno en una base nueva:
 #   1. migrations: schema.sql + migraciones en orden + semilla (dos veces)
 #   2. installer : INSTALAR_TODO.sql ejecutado DOS veces (idempotencia)
-# y sobre cada uno seed_tests.sql, qr_tests.sql y rls_tests.sql.
+# y sobre cada uno seed_tests.sql, qr_tests.sql, rls_tests.sql y csuq_tests.sql.
 # ============================================================
 set -euo pipefail
 
@@ -66,6 +66,7 @@ run_scenario() {
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/seed_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/qr_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/rls_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
+  "${PSQL[@]}" -d "$db" -o /dev/null -f "$HERE/csuq_tests.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|WARNING):  /  /'
   local total failed
   total=$("${PSQL[@]}" -d "$db" -tAc "select count(*) from tap.results")
   failed=$("${PSQL[@]}" -d "$db" -tAc "select count(*) from tap.results where not ok")
@@ -90,6 +91,8 @@ run_scenario migrations \
   "$M/subjects_level_parallel.sql" \
   "$M/qr_dynamic.sql" \
   "$M/rls_hardening.sql" \
+  "$M/csuq_survey.sql" \
+  "$M/csuq_survey.sql" \
   "$ROOT/supabase/seeds/catalogo_computo.sql" \
   "$ROOT/supabase/seeds/catalogo_computo.sql"
 run_scenario installer \
