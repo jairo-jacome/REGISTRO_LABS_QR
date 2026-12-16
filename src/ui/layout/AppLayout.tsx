@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarDays,
   CalendarRange,
+  ClipboardList,
   ClipboardPen,
   ExternalLink,
   FileBarChart2,
@@ -31,6 +32,7 @@ const mainNav = [
   { to: '/admin/calendario', label: 'Calendario', icon: CalendarDays },
   { to: '/admin/consulta', label: 'Consulta y reportes', icon: FileBarChart2 },
   { to: '/admin/indicadores-qr', label: 'Indicadores QR', icon: BarChart3 },
+  { to: '/admin/encuesta-csuq', label: 'Encuesta CSUQ', icon: ClipboardList },
   { to: '/admin/estudiantes', label: 'Estudiantes', icon: GraduationCap },
 ]
 

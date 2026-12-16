@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
-import { Camera, CheckCircle2, KeyRound, QrCode, ShieldCheck } from 'lucide-react'
+import { Camera, CheckCircle2, ClipboardList, KeyRound, QrCode, ShieldCheck } from 'lucide-react'
 import { Card } from '../components/primitives'
+import { useApp } from '../app/AppContext'
+import { useLiveQuery } from '../hooks/useLiveQuery'
 
 const steps = [
   {
@@ -22,6 +24,10 @@ const steps = [
 
 /** Portada pública: explica el registro con QR. */
 export function InicioPage() {
+  const app = useApp()
+  // El enlace a la encuesta CSUQ (temporal) solo aparece mientras está abierta
+  const { data: surveyOpen } = useLiveQuery(() => app.isCsuqOpen().catch(() => false), [])
+
   return (
     <div>
       <div className="mb-8 text-center">
@@ -63,6 +69,20 @@ export function InicioPage() {
           </p>
         </div>
       </Card>
+
+      {surveyOpen && (
+        <Link
+          to="/encuesta"
+          data-testid="csuq-home-link"
+          className="mt-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary-soft/50 p-5 transition-colors hover:bg-primary-soft"
+        >
+          <ClipboardList className="size-5 shrink-0 text-primary" />
+          <span className="text-sm text-ink-soft">
+            <span className="font-semibold text-ink">¿Ya usaste el sistema?</span> Responde la encuesta de
+            usabilidad (5 minutos, voluntaria).
+          </span>
+        </Link>
+      )}
 
       <p className="mt-8 text-center text-xs text-ink-faint">
         ¿Eres técnico o docente?{' '}

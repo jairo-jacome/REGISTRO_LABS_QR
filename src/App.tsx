@@ -22,6 +22,8 @@ import { InicioPage } from './ui/pages/InicioPage'
 import { EscanearPage } from './ui/pages/EscanearPage'
 import { QrPage } from './ui/pages/QrPage'
 import { IndicadoresQrPage } from './ui/pages/IndicadoresQrPage'
+import { EncuestaPage } from './ui/pages/EncuestaPage'
+import { EncuestaCsuqPage } from './ui/pages/EncuestaCsuqPage'
 
 export default function App() {
   if (!isConfigured) {
@@ -34,10 +36,11 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
       <Routes>
-        {/* Vista pública del estudiante: portada y escaneo del QR */}
+        {/* Vista pública del estudiante: portada, escaneo del QR y encuesta CSUQ */}
         <Route element={<StudentLayout />}>
           <Route index element={<InicioPage />} />
           <Route path="r" element={<EscanearPage />} />
+          <Route path="encuesta" element={<EncuestaPage />} />
         </Route>
 
         {/* Login del administrador */}
@@ -50,6 +53,7 @@ export default function App() {
             <Route path="monitor" element={<MonitorPage />} />
             <Route path="qr" element={<QrPage />} />
             <Route path="indicadores-qr" element={<IndicadoresQrPage />} />
+            <Route path="encuesta-csuq" element={<EncuestaCsuqPage />} />
             <Route path="registro-asistido" element={<RegistroPage />} />
           <Route path="calendario" element={<CalendarioPage />} />
             <Route path="consulta" element={<ConsultaPage />} />
