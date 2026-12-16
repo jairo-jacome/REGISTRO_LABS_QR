@@ -65,6 +65,28 @@ async function scan(page, token, code, extra) {
   }
 }
 
+/** Encuesta CSUQ en el teléfono: consentimiento, código, 16 ítems y envío. */
+async function answerSurvey(page, code, { shot } = {}) {
+  await page.goto(`${BASE}/encuesta`)
+  await page.check('input[name=consent]')
+  await page.click('[data-testid=csuq-start]')
+  await page.fill('input[name=studentCode]', code)
+  await page.selectOption('select[name=laboratoryId]', { index: 1 })
+  for (let i = 1; i <= 16; i++) {
+    const value = i === 15 ? 'na' : String(((i * 3) % 4) + 1)
+    await page.click(`label[data-item="${i}"][data-value="${value}"]`)
+  }
+  const progress = (await page.textContent('[data-testid=csuq-progress]')).trim()
+  if (shot) await page.screenshot({ path: shot })
+  await page.click('form[data-testid=csuq-form] button[type=submit]')
+  await page.waitForSelector('[data-testid=csuq-result]', { timeout: 10000 })
+  return {
+    progress,
+    status: await page.getAttribute('[data-testid=csuq-result]', 'data-status'),
+    text: (await page.textContent('[data-testid=csuq-result]')).trim(),
+  }
+}
+
 ;(async () => {
   const server = spawn(
     process.execPath,
@@ -184,6 +206,39 @@ async function scan(page, token, code, extra) {
     await page.waitForSelector('text=No hay sesiones QR abiertas.')
     r = await scan(scanPage, lastToken, '6521')
     check('sesión cerrada → el token ya no vale', r.result === 'session_closed', r.result)
+
+    // ---------- Encuesta CSUQ (temporal) ----------
+    const survey = await admin.newPage()
+    survey.on('pageerror', (e) => errors.push(e.message))
+    await survey.setViewportSize(devices['Pixel 7'].viewport)
+    let s = await answerSurvey(survey, '9001', { shot: path.join(SHOTS, '06-encuesta-telefono.png') })
+    check('encuesta: 16 de 16 respondidas («No aplica» cuenta)', s.progress === 'Respondidas 16 de 16', s.progress)
+    check('encuesta: estudiante con usos en la semilla demo → registrada', s.status === 'ok' && s.text.includes('Gracias, su respuesta quedó registrada.'), s.status)
+    await survey.screenshot({ path: path.join(SHOTS, '07-encuesta-registrada.png') })
+    check('encuesta: no muestra el nombre del estudiante', !s.text.includes('Luis'))
+    s = await answerSurvey(survey, '9001')
+    check('encuesta: segundo envío del mismo código → ya respondió', s.status === 'already_answered' && s.text.includes('Este código ya respondió la encuesta.'), s.status)
+    s = await answerSurvey(survey, '9002')
+    check('encuesta: código sin registros de uso → no_usage', s.status === 'no_usage', s.status)
+
+    await monitor.goto(`${BASE}/admin/encuesta-csuq`)
+    await monitor.waitForSelector('[data-testid=csuq-kpi-responses]')
+    const responses = await monitor.textContent('[data-testid=csuq-kpi-responses]')
+    check('encuesta: el administrador ve 1 respuesta', responses === '1', responses)
+    await monitor.screenshot({ path: path.join(SHOTS, '08-encuesta-resultados.png'), fullPage: true })
+    const [download] = await Promise.all([monitor.waitForEvent('download'), monitor.click('[data-testid=csuq-export]')])
+    const XLSX = require('xlsx')
+    const wb = XLSX.readFile(await download.path())
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets.respuestas, { header: 1 })
+    check('encuesta: Excel con hojas «respuestas» y «resumen»', wb.SheetNames.join(',') === 'respuestas,resumen', wb.SheetNames.join(','))
+    check('encuesta: una fila por estudiante, ítem 15 vacío («No aplica»)',
+      rows.length === 2 && rows[0][0] === 'codigo' && rows[0][5] === 'item1' && rows[0][24] === 'Overall' && String(rows[1][0]) === '9001' && rows[1][19] === undefined,
+      `${rows.length} filas · ${rows[0].length} columnas`)
+    await monitor.click('[data-testid=csuq-toggle]')
+    await monitor.waitForSelector('[data-testid=csuq-state][data-open=false]')
+    await survey.goto(`${BASE}/encuesta`)
+    await survey.waitForSelector('[data-testid=csuq-closed]')
+    check('encuesta cerrada desde el panel → la página pública lo indica', (await survey.textContent('[data-testid=csuq-closed]')).includes('La encuesta no está disponible en este momento.'))
 
     check('sin errores de JavaScript en consola', errors.length === 0, errors.join(' | '))
   } catch (e) {
