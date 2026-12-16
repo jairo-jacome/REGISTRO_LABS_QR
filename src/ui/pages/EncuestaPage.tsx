@@ -12,7 +12,7 @@ import {
 } from '@/domain/csuq'
 import { useApp } from '../app/AppContext'
 import { useLiveQuery } from '../hooks/useLiveQuery'
-import { Button, Card, Field, Input, Select, Spinner } from '../components/primitives'
+import { Button, Card, Field, Input, Spinner } from '../components/primitives'
 import { cn } from '../lib/cn'
 
 const CONSENT_TEXT =
@@ -37,15 +37,10 @@ type Draft = (CsuqAnswer | undefined)[]
 export function EncuestaPage() {
   const app = useApp()
   const { data: open, loading, error: statusError } = useLiveQuery(() => app.isCsuqOpen(), [])
-  const { data: labs } = useLiveQuery(
-    () => (open ? app.listLaboratories() : Promise.resolve([])),
-    [open],
-  )
 
   const [consent, setConsent] = useState(false)
   const [started, setStarted] = useState(false)
   const [studentCode, setStudentCode] = useState('')
-  const [laboratoryId, setLaboratoryId] = useState('')
   const [answers, setAnswers] = useState<Draft>(() => Array(CSUQ_ITEMS.length).fill(undefined))
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,7 +72,7 @@ export function EncuestaPage() {
       const out = await app.submitCsuq({
         studentCode,
         answers: answers.map((a) => a ?? null),
-        laboratoryId: laboratoryId || null,
+        laboratoryId: null,
         comment,
       })
       if (out.status === 'invalid') {
@@ -96,6 +91,7 @@ export function EncuestaPage() {
     setResult(null)
     setStudentCode('')
     setError(null)
+    setStarted(false)
   }
 
   // ---------- Cargando ----------
@@ -209,38 +205,15 @@ export function EncuestaPage() {
   }
 
   // ---------- Cuestionario ----------
-  const activeLabs = (labs ?? []).filter((l) => l.isActive)
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="mx-auto max-w-xl space-y-5" data-testid="csuq-form" noValidate>
-      <Card className="space-y-4 p-5 sm:p-6">
-        <h1 className="text-lg font-bold text-ink">Sus datos</h1>
-        <Field label="Código de estudiante" required hint="Solo números, de 4 a 6 dígitos.">
-          <Input
-            name="studentCode"
-            value={studentCode}
-            onChange={(e) => setStudentCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="Ej. 8677"
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            className="h-12 text-base"
-          />
-        </Field>
-        <Field label="Laboratorio en el que usó el sistema" hint="Opcional.">
-          <Select
-            name="laboratoryId"
-            value={laboratoryId}
-            onChange={(e) => setLaboratoryId(e.target.value)}
-            className="h-12 text-base"
-          >
-            <option value="">— Prefiero no indicarlo —</option>
-            {activeLabs.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.code} · {l.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <Card className="flex items-center justify-between gap-3 p-4">
+        <p className="text-sm text-ink">
+          Código de estudiante: <strong data-testid="csuq-code">{studentCode}</strong>
+        </p>
+        <Button type="button" variant="outline" onClick={() => setStarted(false)}>
+          Cambiar
+        </Button>
       </Card>
 
       <div className="flex items-start gap-2 rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary">

@@ -71,7 +71,6 @@ async function answerSurvey(page, code, { shot } = {}) {
   await page.check('input[name=consent]')
   await page.fill('[data-testid=csuq-code-start]', code)
   await page.click('[data-testid=csuq-start]')
-  await page.selectOption('select[name=laboratoryId]', { index: 1 })
   for (let i = 1; i <= 16; i++) {
     const value = i === 15 ? 'na' : String(((i * 3) % 4) + 1)
     await page.click(`label[data-item="${i}"][data-value="${value}"]`)
