@@ -7,11 +7,15 @@
  *   - TRUCO DE DEMO: en cada laboratorio, la primera asignatura con horario
  *     tiene clase TODO el día, todos los días, para que se pueda abrir una
  *     sesión QR o registrar a cualquier hora. Las demás conservan su
- *     horario real.
+ *     horario real;
+ *   - encuesta CSUQ ABIERTA y exigiendo registros de uso: los estudiantes
+ *     9001 y 7310 traen dos usos pasados (ya cerrados) para poder
+ *     responderla; los demás deben registrarse primero.
  */
 import type { Subject } from '@/domain/catalog'
 import type { ScheduleSlot } from '@/domain/schedule'
 import { addDays, toIsoDate } from '@/domain/week'
+import type { UsageRecord } from '@/domain/usageRecord'
 import { emptyState, type MemoryState } from './store'
 import { DEMO_CAPACITY, DEMO_EXTRA_TEACHERS, DEMO_LABS, DEMO_SUBJECTS } from './demoCatalog'
 
@@ -85,6 +89,26 @@ export function demoSeed(today: Date = new Date()): MemoryState {
     createdAt: `${addDays(iso, -30)}T12:00:00.000Z`,
   }))
 
+  // Usos pasados (cerrados) para la encuesta CSUQ
+  const firstSubject = subjects[0]
+  const pastUse = (n: number, studentCode: string, daysAgo: number): UsageRecord => {
+    const day = addDays(iso, -daysAgo)
+    return {
+      id: id(7, n),
+      studentId: students.find((s) => s.studentCode === studentCode)!.id,
+      laboratoryId: firstSubject.laboratoryId!,
+      subjectId: firstSubject.id,
+      teacherId: firstSubject.teacherId,
+      periodId: id(6, 1),
+      checkInAt: `${day}T13:00:00.000Z`,
+      checkOutAt: `${day}T15:00:00.000Z`,
+      checkinMethod: 'manual',
+      qrSessionId: null,
+      checkoutSource: 'manual',
+    }
+  }
+  const records = [pastUse(1, '9001', 7), pastUse(2, '9001', 3), pastUse(3, '7310', 7), pastUse(4, '7310', 2)]
+
   return {
     ...emptyState(),
     careers,
@@ -101,5 +125,7 @@ export function demoSeed(today: Date = new Date()): MemoryState {
         isActive: true,
       },
     ],
+    records,
+    surveySettings: { open: true, requireUsage: true, updatedAt: null },
   }
 }

@@ -14,6 +14,7 @@ import type { ScanAttempt, ScanOutcome } from '@/domain/scanAttempt'
 import type { AcademicPeriod } from '@/domain/academicPeriod'
 import type { ScheduleSlot } from '@/domain/schedule'
 import type { ClassNote, ClassNoteType } from '@/domain/classNote'
+import type { CsuqAnswer, CsuqSubmitStatus } from '@/domain/csuq'
 
 // ---------- DTOs / modelos de lectura ----------
 
@@ -268,6 +269,59 @@ export interface QrGateway {
   listScanAttempts(range: DateRange): Promise<ScanAttempt[]>
 }
 
+// ---------- Encuesta de usabilidad CSUQ (temporal) ----------
+
+export interface CsuqSubmitInput {
+  studentCode: string
+  /** 16 respuestas: 1..7 o null («No aplica»). */
+  answers: CsuqAnswer[]
+  laboratoryId?: string | null
+  comment?: string | null
+}
+
+export interface CsuqSettings {
+  open: boolean
+  /** Solo pueden responder estudiantes con registros de uso reales. */
+  requireUsage: boolean
+  updatedAt: string | null
+}
+
+export interface CsuqSettingsPatch {
+  open?: boolean
+  requireUsage?: boolean
+}
+
+/** Respuesta con los datos unidos para el administrador (nunca el nombre). */
+export interface CsuqResponseView {
+  id: string
+  studentId: string
+  studentCode: string
+  careerName: string | null
+  laboratoryId: string | null
+  laboratoryCode: string | null
+  answers: CsuqAnswer[]
+  comment: string | null
+  /** Registros de uso reales del estudiante al responder. */
+  usageCount: number
+  createdAt: string
+}
+
+/**
+ * Puerto de la encuesta. El envío público pasa por el servidor, que valida
+ * todo y responde con un estado (nunca excepciones de negocio). El resto
+ * de operaciones exige un usuario autenticado.
+ */
+export interface SurveyGateway {
+  /** ¿Está abierta la encuesta? (público) */
+  isOpen(): Promise<boolean>
+  /** Guarda la respuesta (público). */
+  submit(input: CsuqSubmitInput): Promise<CsuqSubmitStatus>
+  getSettings(): Promise<CsuqSettings>
+  updateSettings(patch: CsuqSettingsPatch): Promise<CsuqSettings>
+  listResponses(): Promise<CsuqResponseView[]>
+  deleteResponse(id: string): Promise<void>
+}
+
 // ---------- Autenticación (técnicos / docentes) ----------
 
 export interface AuthUser {
@@ -307,5 +361,6 @@ export interface Ports {
   classNotes: ClassNoteRepository
   events: SessionEvents
   qr: QrGateway
+  survey: SurveyGateway
   auth: AuthGateway
 }

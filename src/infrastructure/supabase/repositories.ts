@@ -28,6 +28,7 @@ import type {
 } from '@/application/ports'
 import { systemClock } from '@/application/ports'
 import { supabaseQrGateway } from './qrGateway'
+import { supabaseSurveyGateway } from './surveyGateway'
 import { supabaseAuthGateway } from './authGateway'
 import type { Student } from '@/domain/student'
 import type { Laboratory } from '@/domain/laboratory'
@@ -655,6 +656,7 @@ export function createSupabasePorts(sb: SupabaseClient): Ports {
     classNotes: supabaseClassNoteRepository(sb),
     events: supabaseSessionEvents(sb),
     qr: supabaseQrGateway(sb),
+    survey: supabaseSurveyGateway(sb),
     auth: supabaseAuthGateway(sb),
   }
 }

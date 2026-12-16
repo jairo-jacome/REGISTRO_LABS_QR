@@ -3,6 +3,7 @@
  * (adaptadores), construye todos los casos de uso.
  */
 import type {
+  CsuqSettingsPatch,
   DateRange,
   NewClassNote,
   NewLaboratory,
@@ -30,6 +31,8 @@ import { makeCloseQrSession } from './use-cases/closeQrSession'
 import { makeGetQrDisplay } from './use-cases/getQrDisplay'
 import { makeScanCheckIn } from './use-cases/scanCheckIn'
 import { makeGetQrStats } from './use-cases/getQrStats'
+import { makeSubmitCsuq } from './use-cases/submitCsuq'
+import { makeGetCsuqResults } from './use-cases/getCsuqResults'
 
 export function createApplication(ports: Ports) {
   const closeExpiredSessions = makeCloseExpiredSessions(ports)
@@ -99,6 +102,13 @@ export function createApplication(ports: Ports) {
     scanCheckIn: makeScanCheckIn(ports),
     getQrStats: makeGetQrStats(ports),
     listScanAttempts: (range: DateRange) => ports.qr.listScanAttempts(range),
+
+    // Encuesta de usabilidad CSUQ (temporal)
+    isCsuqOpen: () => ports.survey.isOpen(),
+    submitCsuq: makeSubmitCsuq(ports),
+    getCsuqResults: makeGetCsuqResults(ports),
+    updateCsuqSettings: (patch: CsuqSettingsPatch) => ports.survey.updateSettings(patch),
+    deleteCsuqResponse: (id: string) => ports.survey.deleteResponse(id),
 
     // Autenticación de técnicos/docentes
     signIn: (email: string, password: string) => ports.auth.signIn(email.trim(), password),

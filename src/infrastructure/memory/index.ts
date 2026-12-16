@@ -1,6 +1,6 @@
 /**
  * Ensamblado del conjunto completo de puertos in-memory (los siete
- * repositorios originales + QrGateway + AuthGateway).
+ * repositorios originales + QrGateway + SurveyGateway + AuthGateway).
  */
 import type { Clock, Ports } from '@/application/ports'
 import { systemClock } from '@/application/ports'
@@ -18,6 +18,7 @@ import {
 } from './repositories'
 import { memoryAuthGateway, type MemoryUser } from './authGateway'
 import { memoryQrGateway } from './qrGateway'
+import { memorySurveyGateway } from './surveyGateway'
 
 export interface MemoryPortsOptions {
   initial?: MemoryState
@@ -73,10 +74,11 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): {
       randomSecret: options.randomSecret ?? (() => defaultRandomSecret()),
       currentUserId: () => auth.currentUserId(),
     }),
+    survey: memorySurveyGateway({ store, clock, currentUserId: () => auth.currentUserId() }),
   }
   return { ports, store }
 }
 
 export { MemoryStore, emptyState, newId } from './store'
-export type { MemoryState, StorageLike, StoredQrSession } from './store'
+export type { MemoryState, StorageLike, StoredCsuqResponse, StoredQrSession } from './store'
 export type { MemoryUser } from './authGateway'

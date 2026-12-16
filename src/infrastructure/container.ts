@@ -34,7 +34,7 @@ function buildApplication(): Application {
     const { ports } = createMemoryPorts({
       initial: demoSeed(),
       storage,
-      storageKey: 'rl_demo_db_v2',
+      storageKey: 'rl_demo_db_v3',
       users: [DEMO_ADMIN],
       authStorage: storage,
     })

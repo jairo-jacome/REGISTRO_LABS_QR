@@ -84,6 +84,7 @@ export function memoryStudentRepository(store: MemoryStore, clock: Clock): Stude
       store.write((db) => {
         db.students = db.students.filter((s) => s.id !== id)
         db.records = db.records.filter((r) => r.studentId !== id)
+        db.csuqResponses = db.csuqResponses.filter((r) => r.studentId !== id)
       })
     },
   }
@@ -137,6 +138,7 @@ export function memoryLaboratoryRepository(store: MemoryStore): LaboratoryReposi
           )
         }
         db.laboratories = db.laboratories.filter((l) => l.id !== id)
+        for (const r of db.csuqResponses) if (r.laboratoryId === id) r.laboratoryId = null
       })
     },
   }

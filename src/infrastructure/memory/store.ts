@@ -15,11 +15,30 @@ import type { UsageRecord } from '@/domain/usageRecord'
 import type { ClassNote } from '@/domain/classNote'
 import type { QrSession } from '@/domain/qrSession'
 import type { ScanAttempt } from '@/domain/scanAttempt'
+import type { CsuqAnswer } from '@/domain/csuq'
 
 /** Sesión QR tal como la guarda el «servidor» en memoria (incluye el secreto). */
 export interface StoredQrSession extends QrSession {
   /** Secreto HMAC de 32 bytes en hexadecimal: nunca sale del adaptador. */
   secretHex: string
+}
+
+/** Configuración de la encuesta CSUQ (equivale a la fila única de survey_settings). */
+export interface StoredSurveySettings {
+  open: boolean
+  requireUsage: boolean
+  updatedAt: string | null
+}
+
+/** Respuesta CSUQ tal como la guarda el «servidor» (equivale a csuq_responses). */
+export interface StoredCsuqResponse {
+  id: string
+  studentId: string
+  laboratoryId: string | null
+  answers: CsuqAnswer[]
+  comment: string | null
+  usageCount: number
+  createdAt: string
 }
 
 export interface MemoryState {
@@ -33,6 +52,8 @@ export interface MemoryState {
   classNotes: ClassNote[]
   qrSessions: StoredQrSession[]
   scanAttempts: ScanAttempt[]
+  surveySettings: StoredSurveySettings
+  csuqResponses: StoredCsuqResponse[]
 }
 
 export function emptyState(): MemoryState {
@@ -47,6 +68,8 @@ export function emptyState(): MemoryState {
     classNotes: [],
     qrSessions: [],
     scanAttempts: [],
+    surveySettings: { open: false, requireUsage: true, updatedAt: null },
+    csuqResponses: [],
   }
 }
 
