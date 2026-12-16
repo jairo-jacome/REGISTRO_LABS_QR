@@ -17,8 +17,9 @@ reconstruido con **arquitectura hexagonal**, **React + TypeScript** y **Supabase
 |---|---|---|
 | **Portada pública** | `/` | «Escanea el código QR del laboratorio» |
 | **Escaneo (teléfono)** | `/r?t=<token>` | Código de estudiante (y datos la primera vez) → resultado |
+| **Encuesta CSUQ (temporal)** | `/encuesta` | Consentimiento, código de estudiante y 16 ítems CSUQ (sin login) |
 | **Login** | `/login` | Correo + contraseña de Supabase Auth (técnicos y docentes) |
-| **Administración** | `/admin` (protegida) | Panel · Monitor en vivo · **Sesiones QR** · **Registro asistido** · Calendario · Consulta y reportes · **Indicadores QR** · Estudiantes · Períodos, Laboratorios, Asignaturas, Docentes |
+| **Administración** | `/admin` (protegida) | Panel · Monitor en vivo · **Sesiones QR** · **Registro asistido** · Calendario · Consulta y reportes · **Indicadores QR** · **Encuesta CSUQ** · Estudiantes · Períodos, Laboratorios, Asignaturas, Docentes |
 
 El inicio de sesión lo valida **Supabase Auth en el servidor**; el bundle ya
 no contiene ningún hash de credenciales. El antiguo kiosko de digitación
@@ -310,6 +311,62 @@ con QR ÷ matriculados).
   `PUBLIC`/`anon` y concedido por rol. Las funciones `*_at(p_now)` son
   internas (solo pruebas).
 
+## Encuesta CSUQ (temporal)
+
+Cuestionario de usabilidad **CSUQ v3** (Lewis) de 16 ítems para los
+estudiantes que usaron el sistema. Escala 1–7 (1 = *Totalmente de acuerdo*,
+7 = *Totalmente en desacuerdo*; menor = mejor) más «No aplica» (se guarda
+como `NULL`). Puntajes de Lewis: por participante, cada subescala es la
+media de sus ítems respondidos (Uso del sistema 1–6, Calidad de la
+información 7–12, Calidad de la interfaz 13–15) y el global la media de los
+ítems 1–16; se comparan con las normas de Lewis (2002): global 2,82, uso
+2,80, información 3,02, interfaz 2,49. El alfa de Cronbach se calcula con
+casos completos (sin «No aplica») y muestra el n usado.
+
+> La redacción de los ítems es una **adaptación de trabajo al español** del
+> CSUQ v3 (el ítem 3 menciona el registro de asistencia); el tutor debe
+> revisarla antes de aplicarla.
+
+1. **Instalar:** en *Supabase → SQL Editor* ejecuta
+   [`supabase/migrations/csuq_survey.sql`](supabase/migrations/csuq_survey.sql)
+   (o vuelve a ejecutar `INSTALAR_TODO.sql`, que ya la incluye). Crea
+   `survey_settings` (fila única) y `csuq_responses`, con RLS: `anon` no lee
+   ninguna de las dos tablas; solo puede llamar a `csuq_status()` y
+   `csuq_submit()`, que validan todo en el servidor (código de 4–6 dígitos
+   registrado, 16 respuestas 1–7 o `NULL`, comentario ≤ 1000, una respuesta
+   por estudiante y, si se exige, al menos un registro de uso **real**: las
+   filas con `simulated = true` no cuentan).
+2. **Abrir:** en `/admin/encuesta-csuq` pulsa *Abrir encuesta* (se instala
+   cerrada). La casilla *Exigir registros de uso* viene activada.
+3. **Compartir:** copia el enlace `…/encuesta` o proyecta el QR que muestra
+   esa página. En la portada aparece un acceso mientras está abierta.
+4. **Resultados:** respuestas, media global vs. norma, tabla por subescala
+   con alfa y n, media por ítem y lista de respuestas (código, carrera,
+   laboratorio, fecha, puntaje, comentario; nunca el nombre). Se puede
+   eliminar una respuesta (el estudiante podrá volver a responder).
+   *Exportar a Excel* genera las hojas `respuestas` (una fila por
+   estudiante: código, carrera, laboratorio, fecha, usage_count, item1–item16
+   —vacío = «No aplica»—, SysUse, InfoQual, IntQual, Overall, comentario) y
+   `resumen`.
+5. **Cerrar:** *Cerrar encuesta*; la página pública muestra «La encuesta no
+   está disponible en este momento.».
+6. **Eliminar por completo** al terminar el estudio (después de exportar):
+   ejecuta en el SQL Editor el bloque comentado al final de
+   `csuq_survey.sql`:
+
+   ```sql
+   drop function if exists public.csuq_submit(text, smallint[], uuid, text);
+   drop function if exists public.csuq_status();
+   drop table if exists csuq_responses;
+   drop table if exists survey_settings;
+   drop function if exists public.survey_settings_touch();
+   ```
+
+   y, si se quiere quitar también del código, revierte los commits «HU-19».
+
+En modo demo la encuesta está abierta y los estudiantes ficticios `9001` y
+`7310` ya tienen usos previos para poder responderla.
+
 ## Puesta en marcha de la copia
 
 1. **Proyecto Supabase nuevo** (no reutilices el del sistema en producción).
@@ -318,7 +375,7 @@ con QR ÷ matriculados).
    (se puede re-ejecutar) y equivale a `schema.sql` + `migrations/class_notes.sql`
    + `migrations/auto_checkout.sql` + `migrations/subjects_level_parallel.sql` +
    `migrations/qr_dynamic.sql` + `migrations/rls_hardening.sql` +
-   `seeds/catalogo_computo.sql` (copias literales; `npm run sql:sync` las
+   `migrations/csuq_survey.sql` + `seeds/catalogo_computo.sql` (copias literales; `npm run sql:sync` las
    mantiene al día). Revisa luego la capacidad provisional de los laboratorios. Requiere las extensiones `pgcrypto` (viene
    activada en Supabase) y `pg_cron` (actívala en *Database → Extensions* si
    el script falla en esa línea).

@@ -154,3 +154,20 @@ verificables. Entre corchetes, cómo se verificó.
 ## HU-17 · Verificación y documentación del catálogo
 - CA1: build, lint, check:arch, Vitest, pruebas SQL y e2e en verde; capturas regeneradas y revisadas.
 - CA2: README (laboratorios, horario, semilla, cómo editar la capacidad), este backlog y `docs/VERIFICACION.md` actualizados.
+
+---
+
+# Tercera iteración: evaluación de usabilidad
+
+## HU-19 · Encuesta de usabilidad CSUQ (temporal)
+**Como** investigador **quiero** que los estudiantes que usaron el sistema respondan el cuestionario CSUQ v3 desde su teléfono
+**para** evaluar la usabilidad del registro con QR y compararla con las normas de Lewis (2002).
+
+- CA1: `/encuesta` es pública (sin login), pensada para el teléfono: si está cerrada muestra «La encuesta no está disponible en este momento.»; si no, muestra el texto de consentimiento y exige «Acepto participar voluntariamente». [e2e]
+- CA2: pide el código (4–6 dígitos), el laboratorio (opcional, laboratorios activos), los 16 ítems agrupados por subescala con 1–7 y «No aplica» (todos obligatorios; «No aplica» cuenta) y un comentario opcional de hasta 1000 caracteres. [e2e: «Respondidas 16 de 16»]
+- CA3: el servidor (`csuq_submit`) valida todo y responde `ok`, `not_registered`, `already_answered`, `no_usage`, `closed` o `invalid`, cada uno con su mensaje; nunca se muestra el nombre del estudiante. [supabase/tests/csuq_tests.sql, tests/application/csuqSurvey.test.ts, e2e]
+- CA4: una sola respuesta por estudiante registrado (`unique`), guardada con `usage_count` = registros de uso reales al responder; las filas simuladas no cuentan. [csuq_tests.sql]
+- CA5: `anon` no lee `csuq_responses` ni `survey_settings`; solo ejecuta `csuq_status()` y `csuq_submit()`. `authenticated` lee y borra respuestas y abre/cierra la encuesta. [csuq_tests.sql]
+- CA6: `/admin/encuesta-csuq` permite abrir/cerrar, exigir o no registros de uso, copiar el enlace y ver su QR; muestra respuestas, media global vs. 2,82, medias por subescala vs. normas con alfa de Cronbach y n de casos completos («—» si n < 2 o varianza 0), media por ítem y la lista de respuestas con opción de eliminar (con confirmación). [tests/domain/csuq.test.ts: puntajes y alfa calculados a mano]
+- CA7: *Exportar a Excel* genera las hojas «respuestas» (una fila por estudiante, ítems vacíos si «No aplica», SysUse/InfoQual/IntQual/Overall) y «resumen». [e2e]
+- CA8: es temporal: se cierra desde el panel y `csuq_survey.sql` termina con el bloque comentado para eliminar funciones y tablas; README con instalación, uso y eliminación, y aviso de que la traducción debe revisarla el tutor.
